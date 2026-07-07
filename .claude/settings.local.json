@@ -3,5 +3,8 @@
     "allow": [
       "mcp__filesystem__create_directory"
     ]
-  }
+  },
+  "enabledMcpjsonServers": [
+    "github"
+  ]
 }

@@ -23,3 +23,5 @@ ehthumbs.db
 
 # Packages folder (if local)
 packages/
+
+.mcp.json
