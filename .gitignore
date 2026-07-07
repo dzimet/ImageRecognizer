@@ -1,0 +1,25 @@
+# Build directories
+bin/
+obj/
+
+# User-specific files
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# IDE & editor files
+.vscode/
+.idea/
+*_i.c
+*_p.c
+*_h.h
+
+# OS generated files
+themes
+Thumbs.db
+ehthumbs.db
+.DS_Store
+
+# Packages folder (if local)
+packages/
