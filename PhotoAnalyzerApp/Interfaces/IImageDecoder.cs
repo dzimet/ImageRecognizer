@@ -1,0 +1,9 @@
+using PhotoAnalyzer.Models;
+
+namespace PhotoAnalyzer.Interfaces
+{
+    public interface IImageDecoder
+    {
+        RgbImage LoadRgb(string path, int width, int height);
+    }
+}

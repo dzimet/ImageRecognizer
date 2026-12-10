@@ -10,6 +10,7 @@ if (args.Length != 1)
 
 var services = new ServiceCollection();
 services.AddSingleton<IPhotoRepository, FilePhotoRepository>();
+services.AddSingleton<IImageDecoder, ImageSharpDecoder>();
 services.AddSingleton<IImageAnalyzer, LocalOnnxImageAnalyzer>();
 services.AddSingleton<IDescriptionGenerator, SimpleTemplateGenerator>();
 services.AddSingleton<IUserInterface, ConsoleUserInterface>();
