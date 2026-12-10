@@ -4,16 +4,19 @@
 `IImageDecoder.LoadRgb(path, w, h)` + `ImageSharpDecoder` adapter; ImageSharp is now confined
 to that single file. Swapping to SkiaSharp = new adapter + one DI line.
 
-## 2. Model acquisition
-Download script/instructions for MobileNetV2 ONNX + ImageNet label file (referenced by the
-design doc but nonexistent). Exclude downloaded model files from git.
+## 2. ~~Model acquisition~~ — DONE
+`scripts/get-model.sh` (gitignored `models/`). Labels: pytorch/hub `imagenet_classes.txt`
+(same ILSVRC-2012 class ordering as the model; verified empirically).
 
-## 3. Real `LocalOnnxImageAnalyzer`
-Preprocess via `IImageDecoder`, run `InferenceSession`, softmax, top-5 tags.
-Implement `IDisposable` to release the session.
 
-## 4. Un-skip integration test
-`IntegrationTest.AnalyzerRuns` once a model is available (or gate on model presence).
+## 3. ~~Real `LocalOnnxImageAnalyzer`~~ — DONE
+MobileNetV2: 224x224 RGB from `IImageDecoder`, pixels /255 NCHW; model emits logits, softmax
+applied in the analyzer; top-5 tags; `IDisposable` session. Verified: dog.jpg -> Samoyed (93%).
+
+
+## 4. ~~Un-skip integration test~~ — DONE
+`IntegrationTest.AnalyzerRuns` runs whenever `models/` is populated (skips itself otherwise).
+
 
 ## 5. Alt-text output
 Per README's purpose: write descriptions to sidecar `.txt` files (and/or embed EXIF/XMP
