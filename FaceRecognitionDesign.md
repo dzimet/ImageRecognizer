@@ -1,0 +1,81 @@
+# Face Recognition Design
+
+## Purpose
+Identify *known* people in family photos — "show me every photo of Alice" — while keeping
+all biometric data on the local machine.
+
+## Pipeline
+Face recognition is three separate concerns, each behind its own interface (same plug-in
+pattern as `IImageDecoder`):
+
+```
+IFaceDetector   image bytes → face bounding boxes (+ detection score)
+IFaceEmbedder   face crop → 512-d float vector (identity signature)
+IFaceRepository enroll / query: per-person templates + photo→face matches (SQLite)
+```
+
+Flow in `analyze`: decode image → detect faces → for each face, crop & embed →
+cosine-similarity match against enrolled templates → accept if sim ≥ threshold,
+else "unrecognized".
+
+## Models (ONNX, via the existing OnnxRuntime dependency)
+| Role | Model | Size | Notes |
+|------|-------|------|-------|
+| Detection | SCRFD (`det_10g.onnx`) | ~17 MB | CPU-fast; input 640×640 BGR |
+| Embedding | ArcFace (`w600k_r50.onnx`) | ~166 MB | insightface `buffalo_l` pack, MIT weights |
+
+Downloaded by `scripts/get-model.sh` into gitignored `models/`. Weights licensing was
+checked deliberately: research-only packs (VGGFace-derived FaceNet variants) were rejected.
+
+## Matching
+- Cosine similarity on L2-normalized 512-d vectors, threshold 0.45 (insightface default).
+- **One template per enrollment photo**, not a single mean vector: kids age, haircuts
+  happen, angles vary; the max-over-templates match handles this far better.
+- Below threshold → face is stored *unmatched* for later review, never guessed.
+- Measured on Wikimedia test portraits (`scripts/get-testdata.sh`): ordinary same-person
+  event photos score 0.59–0.78 across years/angles; different-person ≤ 0.10. Stylized
+  art portraits of the same person can score ~0.27 — the insightface reference scores the
+  same, so this is model behavior; expect misses on heavily stylized photos.
+
+## Storage — SQLite (`Microsoft.Data.Sqlite`), `<album>/faces.db`
+```
+people(id, name UNIQUE)
+templates(person_id, embedding BLOB, source_path)     -- one row per enrollment photo
+faces(photo_path, x, y, w, h, det_score, embedding BLOB, person_id NULL, similarity)
+```
+SQLite rather than per-image sidecars because the core query is *"all photos of X"* across
+the whole album. Sidecar `.txt` descriptions stay and gain a people line:
+`This photo shows beach (99%). With: Alice, Bob.` / `With 1 unrecognized person.`
+
+## CLI
+```
+PhotoAnalyzerApp analyze <album> [--sidecars]
+PhotoAnalyzerApp enroll  --person "Alice" --album <dir> <photo...>   # 1 face/photo only
+PhotoAnalyzerApp search  --person Alice --album <dir>                # matching photos
+PhotoAnalyzerApp review  --album <dir>                               # unrecognized faces + top candidates
+```
+`analyze` is the default verb (bare `<album>` implies it).
+
+## Phasing
+1. **MVP — DONE** — detector + embedder + `enroll`/`analyze`/`search`; 5-point landmark
+   similarity-align (done first pass, no need for the planned loose crop); SQLite store;
+   people line in descriptions.
+2. **Review loop — DONE** — `review` surfaces unknowns with ranked candidate suggestions
+   to grow the enrollment set incrementally.
+3. **Later** — cluster all unknown face vectors (label each cluster once instead of each
+   photo — the right shape for 10k-photo albums); landmark-based affine alignment
+   (may motivate the ImageSharp→SkiaSharp swap); batch parallelism.
+
+## Privacy stance
+- Nothing leaves the machine: local ONNX inference, local SQLite.
+- `faces.db` is **biometric data**: gitignored, and should be excluded from cloud-synced
+  backups the user doesn't fully control. Deletion support: un-enroll a person deletes all
+  their templates and un-matches their faces.
+
+## Known risks / mitigations
+| Risk | Mitigation |
+|------|-----------|
+| Threshold tuning on family photos | `review` loop; per-photo templates; default from insightface |
+| Small faces in group shots | SCRFD detects down to ~32 px; document album-quality caveats |
+| Model weight licensing | MIT-only models; documented in `get-model.sh` |
+| Embeddings drift across model upgrades | `model_version` column; re-run `analyze` to recompute |

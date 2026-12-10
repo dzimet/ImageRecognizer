@@ -3,28 +3,69 @@ using PhotoAnalyzer;
 public class CommandLineOptionsTests
 {
     [Fact]
-    public void ParsesDirectoryOnly()
+    public void BareDirectoryImpliesAnalyze()
     {
         var result = CommandLineOptions.Parse(new[] { "/photos" });
 
         Assert.Null(result.Error);
+        Assert.Equal("analyze", result.Verb);
         Assert.Equal("/photos", result.AlbumDirectory);
         Assert.False(result.WriteSidecars);
     }
 
     [Fact]
-    public void ParsesSidecarsFlagInAnyOrder()
+    public void ExplicitAnalyzeVerbWorks()
     {
-        Assert.True(CommandLineOptions.Parse(new[] { "/photos", "--sidecars" }).WriteSidecars);
-        Assert.True(CommandLineOptions.Parse(new[] { "--sidecars", "/photos" }).WriteSidecars);
+        var result = CommandLineOptions.Parse(new[] { "analyze", "/photos", "--sidecars" });
+
+        Assert.Null(result.Error);
+        Assert.Equal("analyze", result.Verb);
+        Assert.True(result.WriteSidecars);
+    }
+
+    [Fact]
+    public void SidecarsOnlyAppliesToAnalyze()
+    {
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "search", "--person", "A", "--album", "d", "--sidecars" }).Error);
     }
 
     [Fact]
     public void ParsesHelp()
     {
-        Assert.True(CommandLineOptions.Parse(new[] { "--help" }).ShowHelp);
-        Assert.True(CommandLineOptions.Parse(new[] { "-h" }).ShowHelp);
+        Assert.Equal("help", CommandLineOptions.Parse(new[] { "--help" }).Verb);
+        Assert.Equal("help", CommandLineOptions.Parse(new[] { "-h" }).Verb);
         Assert.Null(CommandLineOptions.Parse(new[] { "--help" }).Error);
+    }
+
+    [Fact]
+    public void ParsesEnroll()
+    {
+        var result = CommandLineOptions.Parse(new[]
+            { "enroll", "--person", "Alice", "--album", "/photos", "/p/alice1.jpg", "/p/alice2.jpg" });
+
+        Assert.Null(result.Error);
+        Assert.Equal("enroll", result.Verb);
+        Assert.Equal("Alice", result.Person);
+        Assert.Equal("/photos", result.AlbumDirectory);
+        Assert.Equal(new[] { "/p/alice1.jpg", "/p/alice2.jpg" }, result.PhotoPaths);
+    }
+
+    [Fact]
+    public void ParsesSearchAndReview()
+    {
+        Assert.Equal("search", CommandLineOptions.Parse(new[] { "search", "--person", "Bob", "--album", "/photos" }).Verb);
+
+        var review = CommandLineOptions.Parse(new[] { "review", "--album", "/photos", "--limit", "5" });
+        Assert.Null(review.Error);
+        Assert.Equal(5, review.ReviewLimit);
+    }
+
+    [Fact]
+    public void EnrollRequiresPersonAlbumAndPhotos()
+    {
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "enroll", "--album", "/p", "x.jpg" }).Error);
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "enroll", "--person", "A", "x.jpg" }).Error);
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "enroll", "--person", "A", "--album", "/p" }).Error);
     }
 
     [Fact]
@@ -43,8 +84,15 @@ public class CommandLineOptionsTests
     }
 
     [Fact]
-    public void TwoDirectoriesIsAnError()
+    public void TwoDirectoriesForAnalyzeIsAnError()
     {
         Assert.NotNull(CommandLineOptions.Parse(new[] { "/photos", "/more-photos" }).Error);
+    }
+
+    [Fact]
+    public void InvalidLimitIsAnError()
+    {
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "review", "--album", "/p", "--limit", "zero" }).Error);
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "review", "--album", "/p", "--limit", "0" }).Error);
     }
 }

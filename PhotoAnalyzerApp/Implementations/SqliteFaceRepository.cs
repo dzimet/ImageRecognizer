@@ -1,0 +1,255 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using Microsoft.Data.Sqlite;
+using PhotoAnalyzer.Interfaces;
+using PhotoAnalyzer.Models;
+
+namespace PhotoAnalyzer.Implementations
+{
+    public sealed class SqliteFaceRepository : IFaceRepository, IDisposable
+    {
+        public const string ModelVersion = "buffalo_l";
+
+        private readonly SqliteConnection _connection;
+
+        public SqliteFaceRepository(string databasePath)
+        {
+            var directory = Path.GetDirectoryName(Path.GetFullPath(databasePath));
+            if (directory != null) Directory.CreateDirectory(directory);
+
+            _connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = databasePath }.ToString());
+            _connection.Open();
+
+            using var command = _connection.CreateCommand();
+            command.CommandText = """
+                CREATE TABLE IF NOT EXISTS people (
+                    id INTEGER PRIMARY KEY,
+                    name TEXT NOT NULL UNIQUE
+                );
+                CREATE TABLE IF NOT EXISTS templates (
+                    id INTEGER PRIMARY KEY,
+                    person_id INTEGER NOT NULL REFERENCES people(id),
+                    embedding BLOB NOT NULL,
+                    source_path TEXT,
+                    model_version TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS faces (
+                    id INTEGER PRIMARY KEY,
+                    photo_path TEXT NOT NULL,
+                    x REAL NOT NULL, y REAL NOT NULL, w REAL NOT NULL, h REAL NOT NULL,
+                    score REAL NOT NULL,
+                    embedding BLOB NOT NULL,
+                    landmarks BLOB,
+                    person_id INTEGER NULL REFERENCES people(id),
+                    similarity REAL NULL,
+                    model_version TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_faces_photo ON faces(photo_path);
+                CREATE INDEX IF NOT EXISTS idx_faces_person ON faces(person_id);
+                """;
+            command.ExecuteNonQuery();
+        }
+
+        public IReadOnlyList<string> GetPeople()
+        {
+            using var command = _connection.CreateCommand();
+            command.CommandText = "SELECT name FROM people ORDER BY name";
+            using var reader = command.ExecuteReader();
+            var names = new List<string>();
+            while (reader.Read()) names.Add(reader.GetString(0));
+            return names;
+        }
+
+        public void Enroll(string person, string sourcePath, float[] embedding)
+        {
+            using var transaction = _connection.BeginTransaction();
+
+            var personId = GetOrCreatePersonId(person);
+
+            using (var delete = _connection.CreateCommand())
+            {
+                delete.CommandText = "DELETE FROM templates WHERE source_path = $path";
+                delete.Parameters.AddWithValue("$path", sourcePath);
+                delete.ExecuteNonQuery();
+            }
+
+            using var insert = _connection.CreateCommand();
+            insert.CommandText = "INSERT INTO templates (person_id, embedding, source_path, model_version) VALUES ($id, $emb, $path, $ver)";
+            insert.Parameters.AddWithValue("$id", personId);
+            insert.Parameters.AddWithValue("$emb", ToBytes(embedding));
+            insert.Parameters.AddWithValue("$path", sourcePath);
+            insert.Parameters.AddWithValue("$ver", ModelVersion);
+            insert.ExecuteNonQuery();
+
+            transaction.Commit();
+        }
+
+        public PersonMatch? Match(float[] embedding, double threshold)
+        {
+            var best = RankedCandidates(embedding, 1);
+            return best.Count > 0 && best[0].Similarity >= threshold ? best[0] : null;
+        }
+
+        public IReadOnlyList<PersonMatch> RankedCandidates(float[] embedding, int topN)
+        {
+            var bestPerPerson = new Dictionary<string, float>();
+            using var command = _connection.CreateCommand();
+            command.CommandText = "SELECT p.name, t.embedding FROM templates t JOIN people p ON p.id = t.person_id";
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                var name = reader.GetString(0);
+                var stored = FromBytes(ReadBlob(reader, 1));
+                var similarity = (float)FaceMath.CosineSimilarity(embedding, stored);
+                if (!bestPerPerson.TryGetValue(name, out var best) || similarity > best)
+                    bestPerPerson[name] = similarity;
+            }
+            return bestPerPerson
+                .OrderByDescending(kv => kv.Value)
+                .Take(topN)
+                .Select(kv => new PersonMatch(kv.Key, kv.Value))
+                .ToList();
+        }
+
+        public void ReplacePhotoFaces(string photoPath, IReadOnlyList<MatchedFace> faces)
+        {
+            using var transaction = _connection.BeginTransaction();
+            using (var delete = _connection.CreateCommand())
+            {
+                delete.CommandText = "DELETE FROM faces WHERE photo_path = $path";
+                delete.Parameters.AddWithValue("$path", photoPath);
+                delete.ExecuteNonQuery();
+            }
+
+            foreach (var face in faces)
+            {
+                long? personId = face.Match == null ? null : GetPersonId(face.Match.Name);
+                using var insert = _connection.CreateCommand();
+                insert.CommandText = """
+                    INSERT INTO faces (photo_path, x, y, w, h, score, embedding, landmarks, person_id, similarity, model_version)
+                    VALUES ($path, $x, $y, $w, $h, $score, $emb, $lm, $person, $sim, $ver)
+                    """;
+                insert.Parameters.AddWithValue("$path", photoPath);
+                insert.Parameters.AddWithValue("$x", face.Face.X);
+                insert.Parameters.AddWithValue("$y", face.Face.Y);
+                insert.Parameters.AddWithValue("$w", face.Face.Width);
+                insert.Parameters.AddWithValue("$h", face.Face.Height);
+                insert.Parameters.AddWithValue("$score", face.Face.Score);
+                insert.Parameters.AddWithValue("$emb", ToBytes(face.Embedding));
+                insert.Parameters.AddWithValue("$lm", ToBytes(face.Face.Landmarks));
+                insert.Parameters.AddWithValue("$person", (object?)personId ?? DBNull.Value);
+                insert.Parameters.AddWithValue("$sim", (object?)(float?)face.Match?.Similarity ?? DBNull.Value);
+                insert.Parameters.AddWithValue("$ver", ModelVersion);
+                insert.ExecuteNonQuery();
+            }
+            transaction.Commit();
+        }
+
+        public IReadOnlyList<StoredFace> GetUnmatchedFaces(int limit)
+        {
+            using var command = _connection.CreateCommand();
+            command.CommandText = "SELECT id, photo_path, x, y, w, h, score, embedding, landmarks FROM faces WHERE person_id IS NULL ORDER BY id LIMIT $limit";
+            command.Parameters.AddWithValue("$limit", limit);
+            using var reader = command.ExecuteReader();
+            return ReadFaces(reader);
+        }
+
+        public IReadOnlyList<(string PhotoPath, float Similarity)> FindPersonPhotos(string person)
+        {
+            var results = new List<(string, float)>();
+            using var command = _connection.CreateCommand();
+            command.CommandText = """
+                SELECT f.photo_path, MAX(f.similarity) FROM faces f
+                JOIN people p ON p.id = f.person_id
+                WHERE p.name = $name
+                GROUP BY f.photo_path ORDER BY 2 DESC
+                """;
+            command.Parameters.AddWithValue("$name", person);
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+                results.Add((reader.GetString(0), (float)reader.GetDouble(1)));
+            return results;
+        }
+
+        public bool DeletePerson(string person)
+        {
+            var personId = GetPersonId(person);
+            if (personId == null) return false;
+
+            using var transaction = _connection.BeginTransaction();
+            using (var delete = _connection.CreateCommand())
+            {
+                delete.CommandText = "DELETE FROM templates WHERE person_id = $id";
+                delete.Parameters.AddWithValue("$id", personId);
+                delete.ExecuteNonQuery();
+            }
+            using (var unmatch = _connection.CreateCommand())
+            {
+                unmatch.CommandText = "UPDATE faces SET person_id = NULL, similarity = NULL WHERE person_id = $id";
+                unmatch.Parameters.AddWithValue("$id", personId);
+                unmatch.ExecuteNonQuery();
+            }
+            using (var delete = _connection.CreateCommand())
+            {
+                delete.CommandText = "DELETE FROM people WHERE id = $id";
+                delete.Parameters.AddWithValue("$id", personId);
+                delete.ExecuteNonQuery();
+            }
+            transaction.Commit();
+            return true;
+        }
+
+        private long GetOrCreatePersonId(string person)
+        {
+            using var select = _connection.CreateCommand();
+            select.CommandText = "SELECT id FROM people WHERE name = $name";
+            select.Parameters.AddWithValue("$name", person);
+            var existing = select.ExecuteScalar();
+            if (existing != null) return (long)existing;
+
+            using var insert = _connection.CreateCommand();
+            insert.CommandText = "INSERT INTO people (name) VALUES ($name) RETURNING id";
+            insert.Parameters.AddWithValue("$name", person);
+            return (long)insert.ExecuteScalar()!;
+        }
+
+        private long? GetPersonId(string person)
+        {
+            using var select = _connection.CreateCommand();
+            select.CommandText = "SELECT id FROM people WHERE name = $name";
+            select.Parameters.AddWithValue("$name", person);
+            var value = select.ExecuteScalar();
+            return value == null ? null : (long)value;
+        }
+
+        private static IReadOnlyList<StoredFace> ReadFaces(SqliteDataReader reader)
+        {
+            var faces = new List<StoredFace>();
+            while (reader.Read())
+            {
+                var landmarks = reader.IsDBNull(8) ? new float[0] : FromBytes(ReadBlob(reader, 8));
+                var face = new FaceDetection(
+                    (float)reader.GetDouble(2), (float)reader.GetDouble(3),
+                    (float)reader.GetDouble(4), (float)reader.GetDouble(5),
+                    (float)reader.GetDouble(6), landmarks);
+                faces.Add(new StoredFace(reader.GetInt64(0), reader.GetString(1), face, null, FromBytes(ReadBlob(reader, 7))));
+            }
+            return faces;
+        }
+
+        private static byte[] ReadBlob(SqliteDataReader reader, int ordinal) => (byte[])reader.GetValue(ordinal);
+
+        private static byte[] ToBytes(float[] values) => MemoryMarshal.AsBytes(values.AsSpan()).ToArray();
+
+        private static float[] FromBytes(byte[] bytes)
+        {
+            if (bytes.Length % 4 != 0) throw new InvalidDataException("Embedding blob has invalid length.");
+            return MemoryMarshal.Cast<byte, float>(bytes.AsSpan()).ToArray();
+        }
+
+        public void Dispose() => _connection.Dispose();
+    }
+}
