@@ -41,6 +41,14 @@ public record Tag(string Name, double Confidence);
 2. **Analyze** – `LocalOnnxImageAnalyzer` loads the ONNX model, preprocesses each file, runs inference and produces top‑5 tags.
 3. **Describe** – `SimpleTemplateGenerator` turns the tags into a sentence like *"This photo shows dog (82 %), cat (75 %)…"*.
 4. **Present** – `ConsoleUserInterface` prints the path + description; a GUI can be plugged in by implementing `IUserInterface`.
+   With `--sidecars`, a `CompositeUserInterface` also writes the description to a `<image-name>.txt` sidecar file beside each image
+   (failures go to stderr only and never land in sidecars).
+
+## Command Line
+```
+Usage: PhotoAnalyzerApp <album-directory> [--sidecars]
+```
+Model assets are fetched with `scripts/get-model.sh` into `models/` (gitignored).
 
 ## Extensibility Points
 | Point | What you can change | Example |

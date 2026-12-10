@@ -18,9 +18,16 @@ applied in the analyzer; top-5 tags; `IDisposable` session. Verified: dog.jpg ->
 `IntegrationTest.AnalyzerRuns` runs whenever `models/` is populated (skips itself otherwise).
 
 
-## 5. Alt-text output
-Per README's purpose: write descriptions to sidecar `.txt` files (and/or embed EXIF/XMP
-`ImageDescription`) instead of console-only output.
+## 5. ~~Alt-text output~~ — DONE
+`--sidecars` writes `<image>.txt` via `SidecarUserInterface` (+ `CompositeUserInterface`).
+EXIF/XMP `ImageDescription` embedding was deliberately left out (clunky in ImageSharp 3.1.x);
+possible future addition.
+
+## Future ideas
+- Batch parallelism (`Parallel.ForEachAsync` with bounded degree) for large albums
+- EXIF/XMP embedding of the description
+- Confidence threshold / "minimum tag score" option
+- Windows GUI or Blazor front end via `IUserInterface`
 
 ## Known constraints
 - ImageSharp pinned to 3.1.12 (key-free); 3.2.x/4.x require a license key for Release builds
