@@ -25,3 +25,10 @@ ehthumbs.db
 packages/
 
 .mcp.json
+# Test output
+TestResults/
+
+# Model files and license keys (never commit)
+models/
+*.onnx
+*.lic
