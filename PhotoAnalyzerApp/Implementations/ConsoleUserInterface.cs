@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using PhotoAnalyzer.Interfaces;
 
 namespace PhotoAnalyzer.Implementations
 {
