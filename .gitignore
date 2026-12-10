@@ -32,3 +32,5 @@ TestResults/
 models/
 *.onnx
 *.lic
+testdata/
+faces.db

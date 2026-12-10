@@ -2,21 +2,22 @@
 using PhotoAnalyzer;
 using PhotoAnalyzer.Implementations;
 using PhotoAnalyzer.Interfaces;
-
-const string Usage = "Usage: PhotoAnalyzerApp <album-directory> [--sidecars]";
+using PhotoAnalyzer.Models;
 
 var parsed = CommandLineOptions.Parse(args);
-if (parsed.ShowHelp)
+if (parsed.Verb == "help")
 {
-    Console.WriteLine(Usage);
+    Console.WriteLine(CommandLineOptions.Usage);
     return 0;
 }
-if (parsed.Error != null || parsed.AlbumDirectory == null)
+if (parsed.Error != null)
 {
-    Console.Error.WriteLine(parsed.Error ?? Usage);
-    Console.Error.WriteLine(Usage);
+    Console.Error.WriteLine(parsed.Error);
+    Console.Error.WriteLine(CommandLineOptions.Usage);
     return 1;
 }
+
+var album = parsed.AlbumDirectory!;
 
 var services = new ServiceCollection();
 services.AddSingleton<IPhotoRepository, FilePhotoRepository>();
@@ -27,39 +28,162 @@ if (parsed.WriteSidecars)
     services.AddSingleton<IUserInterface>(new CompositeUserInterface(new ConsoleUserInterface(), new SidecarUserInterface()));
 else
     services.AddSingleton<IUserInterface, ConsoleUserInterface>();
+services.AddSingleton<IFaceDetector, ScrfdFaceDetector>();
+services.AddSingleton<IFaceEmbedder, ArcFaceEmbedder>();
+services.AddSingleton<IFaceAnalyzer, OnnxFaceAnalyzer>();
+services.AddSingleton<IFaceRepository>(new SqliteFaceRepository(Path.Combine(album, "faces.db")));
 
 await using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
 
-var repository = provider.GetRequiredService<IPhotoRepository>();
-var analyzer = provider.GetRequiredService<IImageAnalyzer>();
-var generator = provider.GetRequiredService<IDescriptionGenerator>();
-var ui = provider.GetRequiredService<IUserInterface>();
+return parsed.Verb switch
+{
+    "analyze" => await RunAnalyzeAsync(provider, album),
+    "enroll" => await RunEnrollAsync(provider, parsed),
+    "search" => RunSearch(provider, parsed),
+    "review" => RunReview(provider, parsed),
+    _ => 1,
+};
 
-List<string> images;
-try
+static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album)
 {
-    images = repository.EnumerateImages(parsed.AlbumDirectory).ToList();
-}
-catch (Exception ex) when (ex is DirectoryNotFoundException or ArgumentException)
-{
-    Console.Error.WriteLine(ex.Message);
-    return 1;
-}
+    var repository = provider.GetRequiredService<IPhotoRepository>();
+    var analyzer = provider.GetRequiredService<IImageAnalyzer>();
+    var generator = provider.GetRequiredService<IDescriptionGenerator>();
+    var ui = provider.GetRequiredService<IUserInterface>();
 
-var failures = 0;
-foreach (var image in images)
-{
+    IFaceAnalyzer? faceAnalyzer = null;
+    IFaceRepository? faceRepository = null;
     try
     {
-        var result = await analyzer.AnalyzeAsync(image);
-        await ui.ShowAsync(image, generator.GenerateDescription(result));
+        faceAnalyzer = provider.GetRequiredService<IFaceAnalyzer>();
+        faceRepository = provider.GetRequiredService<IFaceRepository>();
     }
     catch (Exception ex)
     {
-        failures++;
-        Console.Error.WriteLine($"{image}: analysis failed: {ex.Message}");
+        Console.Error.WriteLine($"note: face stage disabled ({ex.Message})");
     }
+
+    List<string> images;
+    try
+    {
+        images = repository.EnumerateImages(album).ToList();
+    }
+    catch (Exception ex) when (ex is DirectoryNotFoundException or ArgumentException)
+    {
+        Console.Error.WriteLine(ex.Message);
+        return 1;
+    }
+
+    const double faceThreshold = 0.45;
+    var failures = 0;
+    foreach (var image in images)
+    {
+        string description;
+        try
+        {
+            var result = await analyzer.AnalyzeAsync(image);
+            description = generator.GenerateDescription(result);
+        }
+        catch (Exception ex)
+        {
+            failures++;
+            Console.Error.WriteLine($"{image}: analysis failed: {ex.Message}");
+            continue;
+        }
+
+        if (faceAnalyzer != null && faceRepository != null)
+        {
+            try
+            {
+                var faces = await faceAnalyzer.DetectAndEmbedAsync(image);
+                var detected = new List<MatchedFace>();
+                foreach (var face in faces)
+                {
+                    var match = faceRepository.Match(face.Embedding, faceThreshold);
+                    detected.Add(new MatchedFace(face.Face, face.Embedding, match));
+                }
+                faceRepository.ReplacePhotoFaces(image, detected);
+                var names = detected.Select(m => m.Match?.Name).ToList();
+                var peopleLine = SimpleTemplateGenerator.GeneratePeopleLine(names);
+                if (peopleLine.Length > 0) description += " " + peopleLine;
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"{image}: face stage failed: {ex.Message}");
+            }
+        }
+
+        await ui.ShowAsync(image, description);
+    }
+
+    Console.WriteLine($"Done. Processed {images.Count} image(s), {failures} failure(s).");
+    return failures == 0 ? 0 : 2;
 }
 
-Console.WriteLine($"Done. Processed {images.Count} image(s), {failures} failure(s).");
-return failures == 0 ? 0 : 2;
+static async Task<int> RunEnrollAsync(IServiceProvider provider, ParseResult options)
+{
+    var faceAnalyzer = provider.GetRequiredService<IFaceAnalyzer>();
+    var faceRepository = provider.GetRequiredService<IFaceRepository>();
+
+    var enrolled = 0;
+    var failures = 0;
+    foreach (var path in options.PhotoPaths)
+    {
+        try
+        {
+            if (!File.Exists(path)) throw new FileNotFoundException("photo not found");
+            var faces = await faceAnalyzer.DetectAndEmbedAsync(path);
+            if (faces.Count == 0) throw new InvalidOperationException("no faces detected");
+            if (faces.Count > 1) throw new InvalidOperationException($"{faces.Count} faces detected (enroll one face per photo)");
+
+            faceRepository.Enroll(options.Person!, Path.GetFullPath(path), faces[0].Embedding);
+            enrolled++;
+            Console.WriteLine($"enrolled {options.Person} from {path}");
+        }
+        catch (Exception ex)
+        {
+            failures++;
+            Console.Error.WriteLine($"{path}: enroll failed: {ex.Message}");
+        }
+    }
+
+    Console.WriteLine($"Done. Enrolled {enrolled} photo(s), {failures} failure(s).");
+    return failures == 0 ? 0 : 2;
+}
+
+static int RunSearch(IServiceProvider provider, ParseResult options)
+{
+    var faceRepository = provider.GetRequiredService<IFaceRepository>();
+    if (!faceRepository.GetPeople().Contains(options.Person!))
+    {
+        Console.Error.WriteLine($"unknown person: {options.Person}");
+        Console.Error.WriteLine($"known people: {string.Join(", ", faceRepository.GetPeople())}");
+        return 1;
+    }
+
+    var photos = faceRepository.FindPersonPhotos(options.Person!);
+    foreach (var (path, similarity) in photos)
+        Console.WriteLine($"{similarity:F2}  {path}");
+    Console.WriteLine($"Found {photos.Count} photo(s) of {options.Person}.");
+    return 0;
+}
+
+static int RunReview(IServiceProvider provider, ParseResult options)
+{
+    var faceRepository = provider.GetRequiredService<IFaceRepository>();
+    var faces = faceRepository.GetUnmatchedFaces(options.ReviewLimit);
+    if (faces.Count == 0)
+    {
+        Console.WriteLine("No unrecognized faces.");
+        return 0;
+    }
+
+    foreach (var face in faces)
+    {
+        Console.WriteLine($"face {face.Id}  {face.PhotoPath}  box=({face.Face.X:F0},{face.Face.Y:F0},{face.Face.Width:F0}x{face.Face.Height:F0})");
+        foreach (var candidate in faceRepository.RankedCandidates(face.Embedding, 3))
+            Console.WriteLine($"    candidate: {candidate.Name} ({candidate.Similarity:F2})");
+    }
+    Console.WriteLine($"Showing {faces.Count} unrecognized face(s).");
+    return 0;
+}
