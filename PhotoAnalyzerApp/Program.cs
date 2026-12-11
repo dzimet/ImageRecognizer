@@ -159,12 +159,22 @@ static async Task<int> RunEnrollAsync(IServiceProvider provider, ParseResult opt
         {
             if (!File.Exists(path)) throw new FileNotFoundException("photo not found");
             var faces = await faceAnalyzer.DetectAndEmbedAsync(path);
-            if (faces.Count == 0) throw new InvalidOperationException("no faces detected");
-            if (faces.Count > 1) throw new InvalidOperationException($"{faces.Count} faces detected (enroll one face per photo)");
+            int faceIndex;
+            try
+            {
+                faceIndex = FaceSelection.ResolveIndex(faces.Count, options.Face);
+            }
+            catch (InvalidOperationException ex)
+            {
+                failures++;
+                var listing = faces.Count > 1 ? Environment.NewLine + FaceSelection.DescribeFaces(faces) : "";
+                Console.Error.WriteLine($"{path}: enroll failed: {ex.Message}{listing}");
+                continue;
+            }
 
-            faceRepository.Enroll(options.Person!, Path.GetFullPath(path), faces[0].Embedding);
+            faceRepository.Enroll(options.Person!, Path.GetFullPath(path), faces[faceIndex].Embedding);
             enrolled++;
-            Console.WriteLine($"enrolled {options.Person} from {path}");
+            Console.WriteLine($"enrolled {options.Person} from {path}{(options.Face != null ? $" (face {options.Face})" : "")}");
         }
         catch (Exception ex)
         {

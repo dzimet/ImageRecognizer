@@ -11,6 +11,7 @@ namespace PhotoAnalyzer
         int ReviewLimit,
         double MinScore,
         bool Force,
+        int? Face,
         string? Error);
 
     public static class CommandLineOptions
@@ -22,6 +23,7 @@ namespace PhotoAnalyzer
 
             Usage:
               PhotoAnalyzerApp analyze <album-directory> [--sidecars] [--min-score N] [--force]
+              PhotoAnalyzerApp enroll --person <name> --album <dir> [--face N] <photo>
               PhotoAnalyzerApp enroll --person <name> --album <dir> <photo...>
               PhotoAnalyzerApp search --person <name> --album <dir>
               PhotoAnalyzerApp review --album <dir> [--limit N]
@@ -33,6 +35,9 @@ namespace PhotoAnalyzer
               --min-score N    Minimum tag confidence (0..1, default 0.10) to include a tag
                                in the description; the top tag is always kept
               --force          Re-analyze photos even if an up-to-date cached result exists
+              --face N         With a single photo: which detected face (1-based, ordered by
+                               detection score) to enroll; without it, enrollment fails if the
+                               photo contains more than one face
 
             Analysis results are cached in <album>/faces.db; unchanged photos are skipped
             on re-analysis (their cached description is still printed / written).
@@ -45,7 +50,7 @@ namespace PhotoAnalyzer
             if (args.Length == 0)
                 return Invalid("An album directory or command is required.");
             if (args[0] is "-h" or "--help")
-                return new ParseResult("help", null, false, null, new string[0], 0, DefaultMinScore, false, null);
+                return new ParseResult("help", null, false, null, new string[0], 0, DefaultMinScore, false, null, null);
 
             string verb;
             string[] rest;
@@ -71,6 +76,7 @@ namespace PhotoAnalyzer
             var reviewLimit = 25;
             var minScore = DefaultMinScore;
             var force = false;
+            int? face = null;
 
             for (var i = 0; i < rest.Length; i++)
             {
@@ -91,6 +97,12 @@ namespace PhotoAnalyzer
                     case "--force":
                         if (verb != "analyze") return Invalid($"--force only applies to analyze.");
                         force = true;
+                        break;
+                    case "--face":
+                        if (verb != "enroll") return Invalid($"--face only applies to enroll.");
+                        if (i + 1 >= rest.Length || !int.TryParse(rest[++i], out var faceIndex) || faceIndex <= 0)
+                            return Invalid("--face requires a positive integer (1-based).");
+                        face = faceIndex;
                         break;
                     case "--person":
                         if (i + 1 >= rest.Length) return Invalid("--person requires a value.");
@@ -125,6 +137,7 @@ namespace PhotoAnalyzer
                     if (person == null) return Invalid("enroll requires --person <name>.");
                     if (album == null) return Invalid("enroll requires --album <dir>.");
                     if (photos.Count == 0) return Invalid("enroll requires at least one photo path.");
+                    if (face != null && photos.Count != 1) return Invalid("--face requires exactly one photo path.");
                     break;
                 case "search":
                     if (person == null) return Invalid("search requires --person <name>.");
@@ -135,10 +148,10 @@ namespace PhotoAnalyzer
                     break;
             }
 
-            return new ParseResult(verb, album, sidecars, person, photos, reviewLimit, minScore, force, null);
+            return new ParseResult(verb, album, sidecars, person, photos, reviewLimit, minScore, force, face, null);
         }
 
         private static ParseResult Invalid(string error) =>
-            new ParseResult("", null, false, null, new string[0], 0, DefaultMinScore, false, error);
+            new ParseResult("", null, false, null, new string[0], 0, DefaultMinScore, false, null, error);
     }
 }

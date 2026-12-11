@@ -62,12 +62,14 @@ public sealed record MatchedFace(FaceDetection Face, float[] Embedding, PersonMa
 ## Command Line
 ```
 PhotoAnalyzerApp analyze <album-directory> [--sidecars] [--min-score N] [--force]   # default verb
-PhotoAnalyzerApp enroll  --person <name> --album <dir> <photo...>
+PhotoAnalyzerApp enroll  --person <name> --album <dir> [--face N] <photo...>
 PhotoAnalyzerApp search  --person <name> --album <dir>
 PhotoAnalyzerApp review  --album <dir> [--limit N]
 ```
 `--min-score` (default 0.10) drops tags below the confidence floor; the top tag is always kept
 so the description is never empty. `--force` re-analyzes everything.
+`--face N` (single photo) enrolls the N-th detected face (1-based, by detection score);
+a multi-face photo without it fails with a listing of the detected boxes.
 Model assets are fetched with `scripts/get-model.sh` into `models/` (gitignored):
 MobileNetV2 + insightface buffalo_l (SCRFD `det_10g.onnx` + ArcFace `w600k_r50.onnx`).
 Test portraits for the gated integration tests: `scripts/get-testdata.sh` → `testdata/` (gitignored).
