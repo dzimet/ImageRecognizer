@@ -121,4 +121,22 @@ public class CommandLineOptionsTests
         Assert.True(CommandLineOptions.Parse(new[] { "analyze", "/photos", "--force" }).Force);
         Assert.NotNull(CommandLineOptions.Parse(new[] { "search", "--person", "A", "--album", "d", "--force" }).Error);
     }
+
+    [Fact]
+    public void ParsesFaceIndexForEnroll()
+    {
+        var result = CommandLineOptions.Parse(new[] { "enroll", "--person", "A", "--album", "/p", "--face", "2", "/p/group.jpg" });
+        Assert.Null(result.Error);
+        Assert.Equal(2, result.Face);
+    }
+
+    [Fact]
+    public void FaceRequiresSinglePhotoAndPositiveInt()
+    {
+        Assert.Null(CommandLineOptions.Parse(new[] { "enroll", "--person", "A", "--album", "/p", "x.jpg" }).Face);
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "enroll", "--person", "A", "--album", "/p", "--face", "0", "x.jpg" }).Error);
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "enroll", "--person", "A", "--album", "/p", "--face", "two", "x.jpg" }).Error);
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "enroll", "--person", "A", "--album", "/p", "--face", "2", "x.jpg", "y.jpg" }).Error);
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "analyze", "/p", "--face", "1" }).Error);
+    }
 }
