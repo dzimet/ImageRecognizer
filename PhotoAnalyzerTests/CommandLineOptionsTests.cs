@@ -95,4 +95,30 @@ public class CommandLineOptionsTests
         Assert.NotNull(CommandLineOptions.Parse(new[] { "review", "--album", "/p", "--limit", "zero" }).Error);
         Assert.NotNull(CommandLineOptions.Parse(new[] { "review", "--album", "/p", "--limit", "0" }).Error);
     }
+
+    [Fact]
+    public void MinScoreDefaultsAndParses()
+    {
+        Assert.Equal(CommandLineOptions.DefaultMinScore, CommandLineOptions.Parse(new[] { "/photos" }).MinScore);
+
+        var result = CommandLineOptions.Parse(new[] { "analyze", "/photos", "--min-score", "0.3" });
+        Assert.Null(result.Error);
+        Assert.Equal(0.3, result.MinScore);
+    }
+
+    [Fact]
+    public void InvalidMinScoreIsAnError()
+    {
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "/photos", "--min-score", "1.5" }).Error);
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "/photos", "--min-score", "-0.1" }).Error);
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "/photos", "--min-score", "high" }).Error);
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "/photos", "--min-score" }).Error);
+    }
+
+    [Fact]
+    public void ForceOnlyAppliesToAnalyze()
+    {
+        Assert.True(CommandLineOptions.Parse(new[] { "analyze", "/photos", "--force" }).Force);
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "search", "--person", "A", "--album", "d", "--force" }).Error);
+    }
 }

@@ -32,24 +32,26 @@ services.AddSingleton<IFaceDetector, ScrfdFaceDetector>();
 services.AddSingleton<IFaceEmbedder, ArcFaceEmbedder>();
 services.AddSingleton<IFaceAnalyzer, OnnxFaceAnalyzer>();
 services.AddSingleton<IFaceRepository>(new SqliteFaceRepository(Path.Combine(album, "faces.db")));
+services.AddSingleton<IAnalysisCache>(new SqliteAnalysisCache(Path.Combine(album, "faces.db")));
 
 await using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
 
 return parsed.Verb switch
 {
-    "analyze" => await RunAnalyzeAsync(provider, album),
+    "analyze" => await RunAnalyzeAsync(provider, album, parsed),
     "enroll" => await RunEnrollAsync(provider, parsed),
     "search" => RunSearch(provider, parsed),
     "review" => RunReview(provider, parsed),
     _ => 1,
 };
 
-static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album)
+static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album, ParseResult options)
 {
     var repository = provider.GetRequiredService<IPhotoRepository>();
     var analyzer = provider.GetRequiredService<IImageAnalyzer>();
     var generator = provider.GetRequiredService<IDescriptionGenerator>();
     var ui = provider.GetRequiredService<IUserInterface>();
+    var cache = provider.GetRequiredService<IAnalysisCache>();
 
     IFaceAnalyzer? faceAnalyzer = null;
     IFaceRepository? faceRepository = null;
@@ -74,14 +76,32 @@ static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album)
         return 1;
     }
 
+    var prunedCache = cache.Prune(images);
+    var prunedFaces = faceRepository?.PrunePhotos(images) ?? 0;
+    if (prunedCache > 0 || prunedFaces > 0)
+        Console.Error.WriteLine($"pruned {prunedCache} cached result(s), {prunedFaces} photo(s) with faces for deleted files");
+
     const double faceThreshold = 0.45;
+    var analyzed = 0;
+    var skipped = 0;
     var failures = 0;
     foreach (var image in images)
     {
+        var info = new FileInfo(image);
+
+        if (!options.Force &&
+            cache.GetCachedDescription(image, info.LastWriteTimeUtc, info.Length, options.MinScore) is string cachedDescription)
+        {
+            await ui.ShowAsync(image, cachedDescription);
+            skipped++;
+            continue;
+        }
+
         string description;
         try
         {
             var result = await analyzer.AnalyzeAsync(image);
+            result = TagFilter.ApplyScoreFloor(result, options.MinScore);
             description = generator.GenerateDescription(result);
         }
         catch (Exception ex)
@@ -91,6 +111,7 @@ static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album)
             continue;
         }
 
+        var faceStageFailed = false;
         if (faceAnalyzer != null && faceRepository != null)
         {
             try
@@ -109,14 +130,19 @@ static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album)
             }
             catch (Exception ex)
             {
+                faceStageFailed = true;
                 Console.Error.WriteLine($"{image}: face stage failed: {ex.Message}");
             }
         }
 
+        if (!faceStageFailed)
+            cache.Store(image, info.LastWriteTimeUtc, info.Length, options.MinScore, description);
+
         await ui.ShowAsync(image, description);
+        analyzed++;
     }
 
-    Console.WriteLine($"Done. Processed {images.Count} image(s), {failures} failure(s).");
+    Console.WriteLine($"Done. Analyzed {analyzed}, up-to-date {skipped}, {failures} failure(s).");
     return failures == 0 ? 0 : 2;
 }
 
