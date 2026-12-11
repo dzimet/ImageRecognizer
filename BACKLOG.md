@@ -1,67 +1,53 @@
 # Backlog
 
-## 1. ~~Provider-agnostic image decoding (`IImageDecoder`)~~ — DONE
-`IImageDecoder.LoadRgb(path, w, h)` + `ImageSharpDecoder` adapter; ImageSharp is now confined
-to that single file. Swapping to SkiaSharp = new adapter + one DI line.
+Prioritized as Now / Next / Later / Icebox (product-owner review, 2026-12).
+Done items are collapsed at the bottom.
 
-## 2. ~~Model acquisition~~ — DONE
-`scripts/get-model.sh` (gitignored `models/`). Labels: pytorch/hub `imagenet_classes.txt`
-(same ILSVRC-2012 class ordering as the model; verified empirically).
+## Now — make daily use feel good
+| # | Story | Why | Effort |
+|---|-------|-----|--------|
+| N1 | ~~`--min-score <0..1>` tag floor for `analyze` (default 0.10; top tag always kept)~~ — DONE | Alt text like "volleyball (11%), …, diaper (3%)" is noise that erodes trust | S |
+| N2 | ~~Incremental scanning: cache per-photo result (path + mtime + size + settings), process only new/changed files; `--force` bypasses~~ — DONE (`analysis_cache` table in `<album>/faces.db`) | One new photo shouldn't trigger a full re-scan of a 5k-photo album | M |
+| N3 | ~~Reconcile/prune: drop face + cache rows for photos deleted from the album (runs during `analyze`)~~ — DONE (enrollment templates deliberately kept) | `search`/`review` must never reference deleted photos | S (fell out of N2) |
 
+## Next — enrollment loop that fits family photos
+| # | Story | Why | Effort |
+|---|-------|-----|--------|
+| N4 | `enroll --person X photo.jpg --face N` (select among detected faces; error output lists boxes) | Family snapshots are group photos; hard-rejecting ≠1 face gates the whole feature | S |
+| N5 | Cluster unknown faces; `review` shows clusters, labeling a cluster enrolls all members | Face-by-face review is hopeless at album scale; turns review into the growth loop (design doc M3) | M |
 
-## 3. ~~Real `LocalOnnxImageAnalyzer`~~ — DONE
-MobileNetV2: 224x224 RGB from `IImageDecoder`, pixels /255 NCHW; model emits logits, softmax
-applied in the analyzer; top-5 tags; `IDisposable` session. Verified: dog.jpg -> Samoyed (93%).
+## Later — hold, with reasons
+- `--force` re-embed on model upgrade (model_version in DB; N2's cache covers scene side)
+- Batch parallelism (`Parallel.ForEachAsync`, bounded) — only worth it after N2 shrinks work
+- Shared people-DB across albums (`--db`) — small change, but decide the privacy/unit-of-trust model first
 
+## Icebox
+- EXIF/XMP embedding (sidecars already cover interop with PhotoPrism & co.)
+- GUI (CLI dogfooding isn't finished; no evidence yet)
+- Cloud analyzer swap (Azure/OpenAI) — contradicts the all-local privacy stance
 
-## 4. ~~Un-skip integration test~~ — DONE
-`IntegrationTest.AnalyzerRuns` runs whenever `models/` is populated (skips itself otherwise).
+## Evaluation worth doing before committing
+- Caption model (BLIP-class ONNX) replacing top-5 tags: the biggest quality lever on
+  "write alt text", but a multi-hundred-MB model + design spike. Timebox an eval once N1–N3 ship.
 
+---
 
-## 5. ~~Alt-text output~~ — DONE
-`--sidecars` writes `<image>.txt` via `SidecarUserInterface` (+ `CompositeUserInterface`).
-EXIF/XMP `ImageDescription` embedding was deliberately left out (clunky in ImageSharp 3.1.x);
-possible future addition.
+## Done
 
-# Face recognition (see FaceRecognitionDesign.md)
+### Core (original backlog 1–5)
+1. `IImageDecoder` + `ImageSharpDecoder` — ImageSharp confined to one adapter file
+2. Model acquisition — `scripts/get-model.sh`; `imagenet_classes.txt` ordering verified
+3. `LocalOnnxImageAnalyzer` — MobileNetV2, logits→softmax, top-5; dog.jpg → Samoyed (93%)
+4. Gated integration test (`IntegrationTest.AnalyzerRuns`)
+5. `--sidecars` alt-text output (`SidecarUserInterface` + `CompositeUserInterface`)
 
-## F1. ~~Model acquisition (SCRFD + ArcFace)~~ — DONE
-`get-model.sh` extracts `det_10g.onnx` + `w600k_r50.onnx` from the insightface `buffalo_l`
-pack (MIT weights). Tensor layouts verified against the insightface reference; the .NET
-pipeline reproduces reference embeddings (cosine within ~0.01 on same images).
-
-## F2. ~~Face pipeline interfaces + ONNX implementations~~ — DONE
-`IFaceDetector` (SCRFD anchor decode + greedy NMS), `IFaceEmbedder` (ArcFace 512-d,
-L2-normalized), `IFaceAnalyzer` orchestrating letterbox-640 → detect → 5-point landmark
-similarity-align (`FaceAlignment`) → embed. Landmark alignment landed instead of the
-originally-planned loose box crop.
-
-## F3. ~~`SqliteFaceRepository` + cosine matcher~~ — DONE
-`<album>/faces.db` (gitignored): people / templates (one per enrollment photo) / faces
-(`ReplacePhotoFaces` rewrites all faces of a photo atomically). Max-over-templates cosine
-match, threshold 0.45; unrecognized faces stored unmatched.
-
-## F4. ~~CLI subcommands: analyze / enroll / search / review~~ — DONE
-`analyze` default verb; `enroll --person` (rejects photos with 0 or >1 faces);
-`search --person` lists matching photos; `review` lists unknowns with ranked candidates.
-People line: `With: Alice, Bob.` / `With 1 unrecognized person.`
-
-## F5. ~~Tests + real-image verification~~ — DONE
-Unit tests (repository, NMS/IoU, alignment, math, CLI) + gated integration test
-(`FacePipelineTests`) on Wikimedia portraits from `scripts/get-testdata.sh`: same-person
-0.59–0.78, different-person ≤0.10, crowd photo picks Linus out of 4 faces.
-Note: an artsy same-person pair (RETRAT series) scored only 0.27 — reference implementation
-scores the same, so that is model behavior, not a bug; test images are ordinary event photos.
-
-## Later
-- Cluster unknown faces (label a cluster, not a photo) for large albums
-- `--force` re-embed on model upgrade
-
-## Future ideas
-- Batch parallelism (`Parallel.ForEachAsync` with bounded degree) for large albums
-- EXIF/XMP embedding of the description
-- Confidence threshold / "minimum tag score" option
-- Windows GUI or Blazor front end via `IUserInterface`
+### Face recognition F1–F5 (see FaceRecognitionDesign.md)
+- F1 buffalo_l acquisition (det_10g + w600k_r50), .NET verified against insightface reference (±0.01 cosine)
+- F2 detect → letterbox-640 + anchor decode + greedy NMS → 5-point landmark similarity-align → embed (512-d, L2)
+- F3 `SqliteFaceRepository` (`<album>/faces.db`), max-over-templates cosine, threshold 0.45
+- F4 verbs `analyze`/`enroll`/`search`/`review` + people line in descriptions
+- F5 55 tests green; test portraits same-person 0.59–0.78, different-person ≤0.10
+  (artsy RETRAT pair scores 0.27 in the reference too — model behavior, not a bug)
 
 ## Known constraints
 - ImageSharp pinned to 3.1.12 (key-free); 3.2.x/4.x require a license key for Release builds

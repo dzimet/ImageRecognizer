@@ -61,15 +61,19 @@ public sealed record MatchedFace(FaceDetection Face, float[] Embedding, PersonMa
 
 ## Command Line
 ```
-PhotoAnalyzerApp analyze <album-directory> [--sidecars]     # default verb
+PhotoAnalyzerApp analyze <album-directory> [--sidecars] [--min-score N] [--force]   # default verb
 PhotoAnalyzerApp enroll  --person <name> --album <dir> <photo...>
 PhotoAnalyzerApp search  --person <name> --album <dir>
 PhotoAnalyzerApp review  --album <dir> [--limit N]
 ```
+`--min-score` (default 0.10) drops tags below the confidence floor; the top tag is always kept
+so the description is never empty. `--force` re-analyzes everything.
 Model assets are fetched with `scripts/get-model.sh` into `models/` (gitignored):
 MobileNetV2 + insightface buffalo_l (SCRFD `det_10g.onnx` + ArcFace `w600k_r50.onnx`).
 Test portraits for the gated integration tests: `scripts/get-testdata.sh` → `testdata/` (gitignored).
-The face database lives at `<album>/faces.db` (gitignored).
+The face database lives at `<album>/faces.db` (gitignored); it also holds the `analysis_cache`
+table (photo path + mtime + size + min-score → description) so `analyze` only reprocesses
+new/changed photos, prints cached descriptions for the rest, and prunes rows of deleted photos.
 
 ## Extensibility Points
 | Point | What you can change | Example |
@@ -79,6 +83,7 @@ The face database lives at `<album>/faces.db` (gitignored).
 | UI | WinUI, Blazor | implement `IUserInterface` accordingly |
 | Face detector / embedder | Any ONNX model | implement `IFaceDetector` / `IFaceEmbedder` |
 | Face store | Server‑side DB | implement `IFaceRepository` |
+| Result cache | Different invalidation policy | implement `IAnalysisCache` |
 
 ## Testing Strategy
 * Unit tests for non‑infrastructure components (`SimpleTemplateGenerator`, `CommandLineOptions`,

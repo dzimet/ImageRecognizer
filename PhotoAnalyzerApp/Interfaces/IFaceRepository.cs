@@ -15,5 +15,6 @@ namespace PhotoAnalyzer.Interfaces
         IReadOnlyList<StoredFace> GetUnmatchedFaces(int limit);
         IReadOnlyList<(string PhotoPath, float Similarity)> FindPersonPhotos(string person);
         bool DeletePerson(string person);
+        int PrunePhotos(IReadOnlyCollection<string> existingPhotoPaths);
     }
 }

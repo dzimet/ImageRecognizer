@@ -9,20 +9,33 @@ namespace PhotoAnalyzer
         string? Person,
         IReadOnlyList<string> PhotoPaths,
         int ReviewLimit,
+        double MinScore,
+        bool Force,
         string? Error);
 
     public static class CommandLineOptions
     {
+        public const double DefaultMinScore = 0.10;
+
         public const string Usage = """
             PhotoAnalyzer - local photo analysis
 
             Usage:
-              PhotoAnalyzerApp analyze <album-directory> [--sidecars]
+              PhotoAnalyzerApp analyze <album-directory> [--sidecars] [--min-score N] [--force]
               PhotoAnalyzerApp enroll --person <name> --album <dir> <photo...>
               PhotoAnalyzerApp search --person <name> --album <dir>
               PhotoAnalyzerApp review --album <dir> [--limit N]
 
             A bare <album-directory> is equivalent to: analyze <album-directory>
+
+            Options:
+              --sidecars       Also write <photo>.jpg.txt sidecar files
+              --min-score N    Minimum tag confidence (0..1, default 0.10) to include a tag
+                               in the description; the top tag is always kept
+              --force          Re-analyze photos even if an up-to-date cached result exists
+
+            Analysis results are cached in <album>/faces.db; unchanged photos are skipped
+            on re-analysis (their cached description is still printed / written).
             """;
 
         private static readonly string[] Verbs = { "analyze", "enroll", "search", "review" };
@@ -32,7 +45,7 @@ namespace PhotoAnalyzer
             if (args.Length == 0)
                 return Invalid("An album directory or command is required.");
             if (args[0] is "-h" or "--help")
-                return new ParseResult("help", null, false, null, new string[0], 0, null);
+                return new ParseResult("help", null, false, null, new string[0], 0, DefaultMinScore, false, null);
 
             string verb;
             string[] rest;
@@ -56,6 +69,8 @@ namespace PhotoAnalyzer
             string? person = null;
             var photos = new List<string>();
             var reviewLimit = 25;
+            var minScore = DefaultMinScore;
+            var force = false;
 
             for (var i = 0; i < rest.Length; i++)
             {
@@ -65,6 +80,17 @@ namespace PhotoAnalyzer
                     case "--sidecars":
                         if (verb != "analyze") return Invalid($"--sidecars only applies to analyze.");
                         sidecars = true;
+                        break;
+                    case "--min-score":
+                        if (verb != "analyze") return Invalid($"--min-score only applies to analyze.");
+                        if (i + 1 >= rest.Length ||
+                            !double.TryParse(rest[++i], System.Globalization.CultureInfo.InvariantCulture, out minScore) ||
+                            minScore < 0 || minScore > 1)
+                            return Invalid("--min-score requires a value between 0 and 1.");
+                        break;
+                    case "--force":
+                        if (verb != "analyze") return Invalid($"--force only applies to analyze.");
+                        force = true;
                         break;
                     case "--person":
                         if (i + 1 >= rest.Length) return Invalid("--person requires a value.");
@@ -109,10 +135,10 @@ namespace PhotoAnalyzer
                     break;
             }
 
-            return new ParseResult(verb, album, sidecars, person, photos, reviewLimit, null);
+            return new ParseResult(verb, album, sidecars, person, photos, reviewLimit, minScore, force, null);
         }
 
         private static ParseResult Invalid(string error) =>
-            new ParseResult("", null, false, null, new string[0], 0, error);
+            new ParseResult("", null, false, null, new string[0], 0, DefaultMinScore, false, error);
     }
 }

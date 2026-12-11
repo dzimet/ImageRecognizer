@@ -202,6 +202,42 @@ namespace PhotoAnalyzer.Implementations
             return true;
         }
 
+        // Drops face rows for photos no longer in the album. Enrollment templates are
+        // deliberately kept (deleting the source snapshot must not erase an identity);
+        // people are removed only via DeletePerson.
+        public int PrunePhotos(IReadOnlyCollection<string> existingPhotoPaths)
+        {
+            var existing = new HashSet<string>(existingPhotoPaths);
+            var stale = new List<string>();
+
+            using (var select = _connection.CreateCommand())
+            {
+                select.CommandText = "SELECT photo_path FROM faces";
+                using var reader = select.ExecuteReader();
+                while (reader.Read())
+                {
+                    var path = reader.GetString(0);
+                    if (!existing.Contains(path)) stale.Add(path);
+                }
+            }
+
+            if (stale.Count == 0) return 0;
+
+            using var transaction = _connection.BeginTransaction();
+            using (var deleteFaces = _connection.CreateCommand())
+            {
+                deleteFaces.CommandText = "DELETE FROM faces WHERE photo_path = $path";
+                deleteFaces.Parameters.AddWithValue("$path", 0);
+                foreach (var path in stale)
+                {
+                    deleteFaces.Parameters["$path"].Value = path;
+                    deleteFaces.ExecuteNonQuery();
+                }
+            }
+            transaction.Commit();
+            return stale.Count;
+        }
+
         private long GetOrCreatePersonId(string person)
         {
             using var select = _connection.CreateCommand();

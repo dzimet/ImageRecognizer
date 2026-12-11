@@ -49,12 +49,14 @@ the whole album. Sidecar `.txt` descriptions stay and gain a people line:
 
 ## CLI
 ```
-PhotoAnalyzerApp analyze <album> [--sidecars]
+PhotoAnalyzerApp analyze <album> [--sidecars] [--min-score N] [--force]
 PhotoAnalyzerApp enroll  --person "Alice" --album <dir> <photo...>   # 1 face/photo only
 PhotoAnalyzerApp search  --person Alice --album <dir>                # matching photos
 PhotoAnalyzerApp review  --album <dir>                               # unrecognized faces + top candidates
 ```
-`analyze` is the default verb (bare `<album>` implies it).
+`analyze` is the default verb (bare `<album>` implies it). Face and `analysis_cache` rows for
+photos deleted from the album are pruned at the start of each `analyze`; enrollment templates
+survive photo deletion (identities are removed only via the repository's `DeletePerson`).
 
 ## Phasing
 1. **MVP — DONE** — detector + embedder + `enroll`/`analyze`/`search`; 5-point landmark

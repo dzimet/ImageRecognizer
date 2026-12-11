@@ -104,4 +104,18 @@ public class SqliteFaceRepositoryTests : IDisposable
         Assert.Null(_repo.Match(EmbA, 0.5));
         Assert.Contains(_repo.GetUnmatchedFaces(10), f => f.PhotoPath == "/photos/self.jpg");
     }
+
+    [Fact]
+    public void PrunePhotos_DeletesFacesOfMissingPhotos_KeepsPeopleAndTemplates()
+    {
+        _repo.Enroll("Alice", "/photos/a.jpg", EmbA);
+        _repo.ReplacePhotoFaces("/photos/a.jpg", new[] { Detected(EmbA, new PersonMatch("Alice", 1.0f)) });
+        _repo.ReplacePhotoFaces("/photos/gone.jpg", new[] { Detected(EmbB, null) });
+
+        Assert.Equal(1, _repo.PrunePhotos(new[] { "/photos/a.jpg" }));
+        Assert.Equal(0, _repo.PrunePhotos(new[] { "/photos/a.jpg" }));
+
+        Assert.DoesNotContain(_repo.GetUnmatchedFaces(10), f => f.PhotoPath == "/photos/gone.jpg");
+        Assert.Equal("Alice", _repo.Match(EmbA, 0.5)?.Name);
+    }
 }
