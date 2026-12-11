@@ -1,7 +1,7 @@
 # Photo Analyzer Design
 
 ## Overview
-The application scans a user‑specified photo album directory, runs a local image classification model (ONNX MobileNetV2) on each image and outputs a short natural‑language description per file. The architecture is deliberately **plug‑in**: you can swap the analyzer for a cloud API, change the description strategy, or add a GUI without touching the core loop.
+The application scans a user‑specified photo album directory, runs a local image classification model (ONNX MobileNetV2) on each image and outputs a short natural‑language description per file. A face‑recognition stage (SCRFD detect → landmark align → ArcFace embed, see `FaceRecognitionDesign.md`) recognizes enrolled people and appends them to the description. The architecture is deliberately **plug‑in**: you can swap the analyzer for a cloud API, change the description strategy, or add a GUI without touching the core loop.
 
 ## Architecture
 ```
@@ -14,6 +14,14 @@ The application scans a user‑specified photo album directory, runs a local ima
 │               │                 │
 │   ┌───────────────────────┐    │
 │   │    IImageAnalyzer    │────┤  // Runs ONNX inference locally
+│   └───────────────────────┘    │
+│               │                 │
+│   ┌───────────────────────┐    │
+│   │  IFaceAnalyzer        │────┤  // Detect + align + embed faces (ONNX)
+│   └───────────────────────┘    │
+│               │                 │
+│   ┌───────────────────────┐    │
+│   │  IFaceRepository      │────┤  // SQLite store: people/templates/faces
 │   └───────────────────────┘    │
 │               │                 │
 │   ┌───────────────────────┐    │
@@ -34,21 +42,34 @@ public record ImageAnalysisResult(
     IReadOnlyList<Tag> Tags);
 
 public record Tag(string Name, double Confidence);
+
+// Face stage (see FaceRecognitionDesign.md for full semantics)
+public sealed record FaceDetection(float X, float Y, float Width, float Height, float Score, float[] Landmarks);
+public sealed record FaceWithEmbedding(FaceDetection Face, float[] Embedding);   // 512-d, L2-normalized
+public sealed record PersonMatch(string Name, float Similarity);
+public sealed record MatchedFace(FaceDetection Face, float[] Embedding, PersonMatch? Match);
 ```
 
 ## Core Flow
 1. **Discover images** – `IPhotoRepository` enumerates image files under a root folder.
 2. **Analyze** – `LocalOnnxImageAnalyzer` loads the ONNX model, preprocesses each file, runs inference and produces top‑5 tags.
-3. **Describe** – `SimpleTemplateGenerator` turns the tags into a sentence like *"This photo shows dog (82 %), cat (75 %)…"*.
-4. **Present** – `ConsoleUserInterface` prints the path + description; a GUI can be plugged in by implementing `IUserInterface`.
+3. **Recognize faces** – `OnnxFaceAnalyzer` letterboxes to 640, `ScrfdFaceDetector` decodes anchors + NMS, each face is aligned via a 5‑point similarity transform (`FaceAlignment`) and embedded by `ArcFaceEmbedder`; `SqliteFaceRepository.Match` compares against enrollment templates (cosine, threshold 0.45). Matches and unknowns are persisted per photo (`ReplacePhotoFaces`). Face‑stage failures degrade gracefully to tags‑only.
+4. **Describe** – `SimpleTemplateGenerator` turns the tags into a sentence like *"This photo shows dog (82 %), cat (75 %)…"*, appending a people line like *"With: Alice."* or *"With 2 unrecognized people."*.
+5. **Present** – `ConsoleUserInterface` prints the path + description; a GUI can be plugged in by implementing `IUserInterface`.
    With `--sidecars`, a `CompositeUserInterface` also writes the description to a `<image-name>.txt` sidecar file beside each image
    (failures go to stderr only and never land in sidecars).
 
 ## Command Line
 ```
-Usage: PhotoAnalyzerApp <album-directory> [--sidecars]
+PhotoAnalyzerApp analyze <album-directory> [--sidecars]     # default verb
+PhotoAnalyzerApp enroll  --person <name> --album <dir> <photo...>
+PhotoAnalyzerApp search  --person <name> --album <dir>
+PhotoAnalyzerApp review  --album <dir> [--limit N]
 ```
-Model assets are fetched with `scripts/get-model.sh` into `models/` (gitignored).
+Model assets are fetched with `scripts/get-model.sh` into `models/` (gitignored):
+MobileNetV2 + insightface buffalo_l (SCRFD `det_10g.onnx` + ArcFace `w600k_r50.onnx`).
+Test portraits for the gated integration tests: `scripts/get-testdata.sh` → `testdata/` (gitignored).
+The face database lives at `<album>/faces.db` (gitignored).
 
 ## Extensibility Points
 | Point | What you can change | Example |
@@ -56,20 +77,31 @@ Model assets are fetched with `scripts/get-model.sh` into `models/` (gitignored)
 | Analyzer | Cloud API (Azure CV) | swap `LocalOnnxImageAnalyzer` for an Azure wrapper |
 | Description strategy | GPT‑like generation | inject a generator that calls OpenAI’s text‑completion |
 | UI | WinUI, Blazor | implement `IUserInterface` accordingly |
+| Face detector / embedder | Any ONNX model | implement `IFaceDetector` / `IFaceEmbedder` |
+| Face store | Server‑side DB | implement `IFaceRepository` |
 
 ## Testing Strategy
-* Unit tests for non‑infrastructure components (`SimpleTemplateGenerator`, `ConsoleUserInterface`).
-* Integration test that builds the whole project and runs `dotnet test`.
-* Analyzer integration can be skipped or marked `[Fact(Skip = "Requires ONNX model")].`
+* Unit tests for non‑infrastructure components (`SimpleTemplateGenerator`, `CommandLineOptions`,
+  `FaceAlignment`, `FaceMath`, NMS/IoU, `SqliteFaceRepository` against a temp DB).
+* `dotnet test PhotoAnalyzerTests/PhotoAnalyzerTests.csproj` — full suite.
+* Model‑gated integration tests (`IntegrationTest`, `FacePipelineTests`) locate `models/` and
+  `testdata/` by walking up from the test binary and no‑op when assets are absent, so the suite
+  is green on machines that have not run the download scripts.
 
 ## Folder Layout
 ```
-PhotoAnalyzer/
-├─ src/               # Main application (.csproj)
-│  ├─ Program.cs
-│  ├─ App.cs
+ImageRecognizer/
+├─ PhotoAnalyzerApp/          # CLI app (.csproj)
+│  ├─ Program.cs              # verb dispatch + pipeline wiring
+│  ├─ CommandLineOptions.cs   # verb grammar + parsing
+│  ├─ ModelLocator.cs         # upward models/ resolution
 │  ├─ Interfaces/*.cs
-│  └─ Implementations/*.cs
-├─ Tests/             # xUnit test project (.csproj)
-└─ Models/            # ONNX model & ImageNet labels (to be downloaded)
+│  ├─ Implementations/*.cs
+│  └─ Models/*.cs
+├─ PhotoAnalyzerTests/        # xUnit test project (.csproj)
+├─ scripts/                   # get-model.sh, get-testdata.sh
+├─ models/                    # ONNX models (downloaded, gitignored)
+├─ testdata/                  # test portraits (downloaded, gitignored)
+├─ PhotoAnalyzerDesign.md
+└─ FaceRecognitionDesign.md
 ```
