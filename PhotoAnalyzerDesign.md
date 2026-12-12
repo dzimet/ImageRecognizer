@@ -65,14 +65,19 @@ PhotoAnalyzerApp analyze <album-directory> [--sidecars] [--min-score N] [--force
 PhotoAnalyzerApp enroll  --person <name> --album <dir> [--face N] <photo...>
 PhotoAnalyzerApp search  --person <name> --album <dir>
 PhotoAnalyzerApp review  --album <dir> [--limit N]
+PhotoAnalyzerApp label   --person <name> --album <dir> --cluster N
 ```
 `--min-score` (default 0.10) drops tags below the confidence floor; the top tag is always kept
 so the description is never empty. `--force` re-analyzes everything.
 `--face N` (single photo) enrolls the N-th detected face (1-based, by detection score);
 a multi-face photo without it fails with a listing of the detected boxes.
+`review` groups unmatched faces into clusters (same-person candidates, largest first);
+`label --cluster N` names one whole cluster at once, then `analyze` refreshes the descriptions.
 Model assets are fetched with `scripts/get-model.sh` into `models/` (gitignored):
 MobileNetV2 + insightface buffalo_l (SCRFD `det_10g.onnx` + ArcFace `w600k_r50.onnx`).
 Test portraits for the gated integration tests: `scripts/get-testdata.sh` → `testdata/` (gitignored).
+A larger sample album for scale-testing: `scripts/get_sample_dataset.py [count]` → `testdata/sample/`
+(freerangestock.com royalty-free photos + `metadata.jsonl` with their titles/keywords/descriptions).
 The face database lives at `<album>/faces.db` (gitignored); it also holds the `analysis_cache`
 table (photo path + mtime + size + min-score → description) so `analyze` only reprocesses
 new/changed photos, prints cached descriptions for the rest, and prunes rows of deleted photos.

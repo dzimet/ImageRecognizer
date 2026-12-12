@@ -14,7 +14,7 @@ Done items are collapsed at the bottom.
 | # | Story | Why | Effort |
 |---|-------|-----|--------|
 | N4 | ~~`enroll --person X photo.jpg --face N` (select among detected faces; error output lists boxes)~~ — DONE | Family snapshots are group photos; hard-rejecting ≠1 face gates the whole feature | S |
-| N5 | Cluster unknown faces; `review` shows clusters, labeling a cluster enrolls all members | Face-by-face review is hopeless at album scale; turns review into the growth loop (design doc M3) | M |
+| N5 | ~~Cluster unknown faces; `review` shows clusters, labeling a cluster enrolls all members~~ — DONE (`label --person X --album DIR --cluster N`; `faces.cluster_id` rebuilt on analyze/review/label) | Face-by-face review is hopeless at album scale; turns review into the growth loop (design doc M3) | M |
 
 ## Later — hold, with reasons
 - `--force` re-embed on model upgrade (model_version in DB; N2's cache covers scene side)

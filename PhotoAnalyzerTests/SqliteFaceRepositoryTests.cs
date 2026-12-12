@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+using Microsoft.Data.Sqlite;
 using PhotoAnalyzer.Implementations;
 using PhotoAnalyzer.Models;
 
@@ -8,6 +10,7 @@ public class SqliteFaceRepositoryTests : IDisposable
 
     private static readonly float[] EmbA = FaceMath.L2Normalize(new[] { 1f, 2f, 3f, 4f });
     private static readonly float[] EmbB = FaceMath.L2Normalize(new[] { -3f, 1f, 0.5f, 0f });
+    private static readonly float[] EmbC = FaceMath.L2Normalize(new[] { 1f, 2f, 3f, 4.5f });
 
     public SqliteFaceRepositoryTests()
     {
@@ -117,5 +120,88 @@ public class SqliteFaceRepositoryTests : IDisposable
 
         Assert.DoesNotContain(_repo.GetUnmatchedFaces(10), f => f.PhotoPath == "/photos/gone.jpg");
         Assert.Equal("Alice", _repo.Match(EmbA, 0.5)?.Name);
+    }
+
+    [Fact]
+    public void Recluster_GroupsSimilarUnmatchedFaces_KeepsMatchedFacesOutOfClusters()
+    {
+        _repo.Enroll("Alice", "/photos/a.jpg", EmbA);
+        _repo.ReplacePhotoFaces("/p1.jpg", new[] { Detected(EmbA, null) });
+        _repo.ReplacePhotoFaces("/p2.jpg", new[] { Detected(EmbC, null, 20) });
+        _repo.ReplacePhotoFaces("/p3.jpg", new[] { Detected(EmbB, new PersonMatch("Alice", 0.9f), 40) });
+
+        Assert.Equal(2, _repo.Recluster(0.45));
+
+        var cluster = Assert.Single(_repo.GetClusters());
+        Assert.Equal(2, cluster.Faces.Count);
+        Assert.Contains(cluster.Faces, f => f.PhotoPath == "/p1.jpg");
+        Assert.Contains(cluster.Faces, f => f.PhotoPath == "/p2.jpg");
+        Assert.Equal(cluster.Id, _repo.GetClusters()[0].Id);
+    }
+
+    [Fact]
+    public void GetClusters_OrdersBySizeThenId_ClusterIdIsLowestMemberId()
+    {
+        _repo.ReplacePhotoFaces("/p1.jpg", new[] { Detected(EmbA, null) });
+        _repo.ReplacePhotoFaces("/p2.jpg", new[] { Detected(EmbC, null, 10) });
+        _repo.ReplacePhotoFaces("/p3.jpg", new[] { Detected(EmbB, null, 20) });
+
+        _repo.Recluster(0.45);
+        var clusters = _repo.GetClusters();
+
+        Assert.Equal(2, clusters.Count);
+        Assert.Equal(2, clusters[0].Faces.Count);
+        Assert.Single(clusters[1].Faces);
+        Assert.Equal(clusters[0].Faces[0].Id, clusters[0].Id);
+    }
+
+    [Fact]
+    public void RematchUnmatched_MatchesAgainstNewTemplate_ReturnsAffectedPhotos()
+    {
+        _repo.ReplacePhotoFaces("/p1.jpg", new[] { Detected(EmbA, null) });
+        _repo.ReplacePhotoFaces("/p2.jpg", new[] { Detected(EmbC, null, 10) });
+        _repo.Recluster(0.45);
+
+        _repo.Enroll("Bob", "/p1.jpg#face1", EmbA);
+        var affected = _repo.RematchUnmatched(0.45);
+
+        Assert.Contains("/p1.jpg", affected);
+        Assert.Contains("/p2.jpg", affected);
+        Assert.Equal(2, affected.Count);
+        Assert.Empty(_repo.GetUnmatchedFaces(10));
+        Assert.Equal(2, _repo.FindPersonPhotos("Bob").Count);
+    }
+
+    [Fact]
+    public void LegacyDatabaseWithoutClusterColumn_IsMigratedOnOpen()
+    {
+        var legacyPath = Path.Combine(Path.GetTempPath(), $"faces_legacy_{Guid.NewGuid():N}.db");
+        try
+        {
+            using (var setup = new SqliteConnection($"Data Source={legacyPath}"))
+            {
+                setup.Open();
+                using var cmd = setup.CreateCommand();
+                cmd.CommandText = """
+                    CREATE TABLE people (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE);
+                    CREATE TABLE templates (id INTEGER PRIMARY KEY, person_id INTEGER NOT NULL, embedding BLOB NOT NULL, source_path TEXT, model_version TEXT NOT NULL);
+                    CREATE TABLE faces (id INTEGER PRIMARY KEY, photo_path TEXT NOT NULL, x REAL NOT NULL, y REAL NOT NULL, w REAL NOT NULL, h REAL NOT NULL, score REAL NOT NULL, embedding BLOB NOT NULL, landmarks BLOB, person_id INTEGER NULL, similarity REAL NULL, model_version TEXT NOT NULL);
+                    INSERT INTO faces (photo_path, x, y, w, h, score, embedding, model_version)
+                    VALUES ('/p1.jpg', 0, 0, 10, 10, 0.9, $emb, 'buffalo_l');
+                    """;
+                cmd.Parameters.AddWithValue("$emb", MemoryMarshal.AsBytes(EmbA.AsSpan()).ToArray());
+                cmd.ExecuteNonQuery();
+            }
+
+            Assert.Equal(1, new SqliteFaceRepository(legacyPath).Recluster(0.45));
+
+            using var reopened = new SqliteFaceRepository(legacyPath);
+            var cluster = Assert.Single(reopened.GetClusters());
+            Assert.Equal("/p1.jpg", cluster.Faces[0].PhotoPath);
+        }
+        finally
+        {
+            File.Delete(legacyPath);
+        }
     }
 }

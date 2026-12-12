@@ -12,6 +12,7 @@ namespace PhotoAnalyzer
         double MinScore,
         bool Force,
         int? Face,
+        long? Cluster,
         string? Error);
 
     public static class CommandLineOptions
@@ -27,6 +28,7 @@ namespace PhotoAnalyzer
               PhotoAnalyzerApp enroll --person <name> --album <dir> <photo...>
               PhotoAnalyzerApp search --person <name> --album <dir>
               PhotoAnalyzerApp review --album <dir> [--limit N]
+              PhotoAnalyzerApp label --person <name> --album <dir> --cluster N
 
             A bare <album-directory> is equivalent to: analyze <album-directory>
 
@@ -38,19 +40,23 @@ namespace PhotoAnalyzer
               --face N         With a single photo: which detected face (1-based, ordered by
                                detection score) to enroll; without it, enrollment fails if the
                                photo contains more than one face
+              --cluster N      With label: id of the face cluster (from review) to
+                               name as --person
 
             Analysis results are cached in <album>/faces.db; unchanged photos are skipped
             on re-analysis (their cached description is still printed / written).
+            review groups unrecognized faces into clusters (same person candidates);
+            label names a whole cluster at once.
             """;
 
-        private static readonly string[] Verbs = { "analyze", "enroll", "search", "review" };
+        private static readonly string[] Verbs = { "analyze", "enroll", "search", "review", "label" };
 
         public static ParseResult Parse(string[] args)
         {
             if (args.Length == 0)
                 return Invalid("An album directory or command is required.");
             if (args[0] is "-h" or "--help")
-                return new ParseResult("help", null, false, null, new string[0], 0, DefaultMinScore, false, null, null);
+                return new ParseResult("help", null, false, null, new string[0], 0, DefaultMinScore, false, null, null, null);
 
             string verb;
             string[] rest;
@@ -77,6 +83,7 @@ namespace PhotoAnalyzer
             var minScore = DefaultMinScore;
             var force = false;
             int? face = null;
+            long? cluster = null;
 
             for (var i = 0; i < rest.Length; i++)
             {
@@ -103,6 +110,12 @@ namespace PhotoAnalyzer
                         if (i + 1 >= rest.Length || !int.TryParse(rest[++i], out var faceIndex) || faceIndex <= 0)
                             return Invalid("--face requires a positive integer (1-based).");
                         face = faceIndex;
+                        break;
+                    case "--cluster":
+                        if (verb != "label") return Invalid($"--cluster only applies to label.");
+                        if (i + 1 >= rest.Length || !long.TryParse(rest[++i], out var clusterId) || clusterId <= 0)
+                            return Invalid("--cluster requires a positive integer (from review).");
+                        cluster = clusterId;
                         break;
                     case "--person":
                         if (i + 1 >= rest.Length) return Invalid("--person requires a value.");
@@ -146,12 +159,17 @@ namespace PhotoAnalyzer
                 case "review":
                     if (album == null) return Invalid("review requires --album <dir>.");
                     break;
+                case "label":
+                    if (person == null) return Invalid("label requires --person <name>.");
+                    if (album == null) return Invalid("label requires --album <dir>.");
+                    if (cluster == null) return Invalid("label requires --cluster <id> (from review).");
+                    break;
             }
 
-            return new ParseResult(verb, album, sidecars, person, photos, reviewLimit, minScore, force, face, null);
+            return new ParseResult(verb, album, sidecars, person, photos, reviewLimit, minScore, force, face, cluster, null);
         }
 
         private static ParseResult Invalid(string error) =>
-            new ParseResult("", null, false, null, new string[0], 0, DefaultMinScore, false, null, error);
+            new ParseResult("", null, false, null, new string[0], 0, DefaultMinScore, false, null, null, error);
     }
 }

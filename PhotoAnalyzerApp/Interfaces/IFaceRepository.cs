@@ -5,6 +5,10 @@ namespace PhotoAnalyzer.Interfaces
 {
     public sealed record StoredFace(long Id, string PhotoPath, FaceDetection Face, PersonMatch? Match, float[] Embedding);
 
+    // A group of unmatched faces that look like the same person; Id is the
+    // lowest face id in the group (also its cluster_id in storage).
+    public sealed record FaceCluster(long Id, IReadOnlyList<StoredFace> Faces);
+
     public interface IFaceRepository
     {
         IReadOnlyList<string> GetPeople();
@@ -16,5 +20,8 @@ namespace PhotoAnalyzer.Interfaces
         IReadOnlyList<(string PhotoPath, float Similarity)> FindPersonPhotos(string person);
         bool DeletePerson(string person);
         int PrunePhotos(IReadOnlyCollection<string> existingPhotoPaths);
+        int Recluster(double threshold);
+        IReadOnlyList<FaceCluster> GetClusters();
+        IReadOnlyList<string> RematchUnmatched(double threshold);
     }
 }

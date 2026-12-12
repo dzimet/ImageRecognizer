@@ -41,10 +41,16 @@ checked deliberately: research-only packs (VGGFace-derived FaceNet variants) wer
 ```
 people(id, name UNIQUE)
 templates(person_id, embedding BLOB, source_path)     -- one row per enrollment photo
-faces(photo_path, x, y, w, h, det_score, embedding BLOB, person_id NULL, similarity)
+faces(photo_path, x, y, w, h, det_score, embedding BLOB, person_id NULL, similarity,
+      cluster_id NULL)
 ```
 SQLite rather than per-image sidecars because the core query is *"all photos of X"* across
-the whole album. Sidecar `.txt` descriptions stay and gain a people line:
+the whole album. `cluster_id` groups unmatched faces that look like the same person
+(greedy single-linkage cosine over stored embeddings; a cluster's id is its lowest face
+id, so ids are stable until the face rows change); it is rebuilt by `Recluster` at the
+end of `analyze` and before `review`/`label`. Older `faces.db` files gain the column via
+`ALTER TABLE` on open.
+Sidecar `.txt` descriptions stay and gain a people line:
 `This photo shows beach (99%). With: Alice, Bob.` / `With 1 unrecognized person.`
 
 ## CLI
@@ -52,11 +58,17 @@ the whole album. Sidecar `.txt` descriptions stay and gain a people line:
 PhotoAnalyzerApp analyze <album> [--sidecars] [--min-score N] [--force]
 PhotoAnalyzerApp enroll  --person "Alice" --album <dir> [--face N] <photo...>
 PhotoAnalyzerApp search  --person Alice --album <dir>                # matching photos
-PhotoAnalyzerApp review  --album <dir>                               # unrecognized faces + top candidates
+PhotoAnalyzerApp review  --album <dir> [--limit N]                      # unknown face clusters + candidates
+PhotoAnalyzerApp label   --person "Alice" --album <dir> --cluster N     # name a whole cluster
 ```
 `analyze` is the default verb (bare `<album>` implies it). Multi-face photos need
 `--face N` (1-based, ordered by detection score); without it `enroll` fails with a
-listing of the detected boxes so you can pick. Face and `analysis_cache` rows for
+listing of the detected boxes so you can pick. `review` groups unmatched faces into
+clusters (largest first, capped by `--limit`); `label` enrolls one template per cluster
+member (source_path `<photo>#face<id>` keeps it idempotent), re-matches all unmatched
+faces against the new templates, and invalidates the affected photos' cached
+descriptions — run `analyze` to rewrite them with the people line. Face and
+`analysis_cache` rows for
 photos deleted from the album are pruned at the start of each `analyze`; enrollment templates
 survive photo deletion (identities are removed only via the repository's `DeletePerson`).
 
@@ -66,9 +78,10 @@ survive photo deletion (identities are removed only via the repository's `Delete
    people line in descriptions.
 2. **Review loop — DONE** — `review` surfaces unknowns with ranked candidate suggestions
    to grow the enrollment set incrementally.
-3. **Later** — cluster all unknown face vectors (label each cluster once instead of each
-   photo — the right shape for 10k-photo albums); landmark-based affine alignment
-   (may motivate the ImageSharp→SkiaSharp swap); batch parallelism.
+3. **Cluster-based review — DONE** — unknown faces are clustered; `label --cluster N`
+    names each cluster once instead of each photo (the right shape for 10k-photo albums).
+4. **Later** — landmark-based affine alignment
+    (may motivate the ImageSharp→SkiaSharp swap); batch parallelism.
 
 ## Privacy stance
 - Nothing leaves the machine: local ONNX inference, local SQLite.
