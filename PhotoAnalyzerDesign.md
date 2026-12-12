@@ -74,7 +74,9 @@ a multi-face photo without it fails with a listing of the detected boxes.
 `review` groups unmatched faces into clusters (same-person candidates, largest first);
 `label --cluster N` names one whole cluster at once, then `analyze` refreshes the descriptions.
 Model assets are fetched with `scripts/get-model.sh` into `models/` (gitignored):
-MobileNetV2 + insightface buffalo_l (SCRFD `det_10g.onnx` + ArcFace `w600k_r50.onnx`).
+MobileNetV2 + insightface buffalo_l (SCRFD `det_10g.onnx` + ArcFace `w600k_r50.onnx`)
++ CLIP ViT-B/16 vision tower (`clip-vit-base-patch16-vision.onnx`, openai weights; the
+CLIP tokenizer files ride along for the planned text-query search).
 Test portraits for the gated integration tests: `scripts/get-testdata.sh` → `testdata/` (gitignored).
 A larger sample album for scale-testing: `scripts/get_sample_dataset.py [count]` → `testdata/sample/`
 (freerangestock.com royalty-free photos + `metadata.jsonl` with their titles/keywords/descriptions).
@@ -83,7 +85,10 @@ table — one row per (photo, stage), caching the scene description and the face
 embeddings keyed by model version, stage params, file mtime and size — so `analyze` skips each
 stage independently for unchanged photos, always recomputes person matching (cheap) from the
 cached embeddings, and prunes rows of deleted photos. A legacy single-stage `analysis_cache`
-table is migrated to scene-stage rows automatically on first open.
+table is migrated to scene-stage rows automatically on first open. A separate `image_embeddings`
+table stores the CLIP ViT-B/16 whole-image embedding (512-d, L2-normalized) per photo, keyed the
+same way (model version + mtime + size); `analyze` computes it as an independent stage and it is
+the substrate for the semantic `search --text` / `find-similar` work (Phase 1).
 
 ## Extensibility Points
 | Point | What you can change | Example |

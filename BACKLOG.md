@@ -8,7 +8,7 @@ effort S/M/L. Done items collapsed at the bottom.
 | # | Story | Why | Effort |
 |---|-------|-----|--------|
 | ~~P1-1~~ | ~~Pipeline stage refactor: per-stage cache records keyed `(photo, stage, model_version, params)`; scene + face stages moved onto it~~ **DONE** — `stage_results` table, `SqliteStageCache` + `FaceStageCodec`; people line now re-derives every run from cached embeddings (labeling needs no cache invalidation); 92 tests | | |
-| P1-2 | CLIP image-embedding stage (ViT-B/16 or SigLIP ONNX) stored in the album DB | Semantic search is the market's #1 feature; vectors are also fuel for Phase-2 keywording | M |
+| ~~P1-2~~ | ~~CLIP image-embedding stage (ViT-B/16 or SigLIP ONNX) stored in the album DB~~ **DONE** — `ClipImageEmbedder` (openai CLIP ViT-B/16 vision tower, 512-d L2-normalized) + `image_embeddings` table; runs as an independent `analyze` stage. Sanity on 400-photo sample: same-category cosine 0.646 vs 0.564 cross-category, nearest-neighbor category-correct 39/50 (~12% baseline) | | |
 | P1-3 | `search --text "…"` and `find-similar <photo>` (cosine rank) | First shippable semantic search | S |
 | P1-4 | Frozen eval suite in CI: curated tag ground truth from `testdata/sample/metadata.jsonl`, ~100 text queries with expected ids, face pair set; metrics tag F1 / recall@10 / face pairwise F1; baseline published | Without measurement we can't claim "incrementally better" — this is the year's keystone | M |
 | P1-5 | Decide unit of trust: `faces.db` vs central catalog; shared-people-DB answer + ADR | Unblocks Phase 3 cross-album identities; decision, not code | S |
