@@ -12,6 +12,8 @@ namespace PhotoAnalyzer.Implementations
 {
     public class LocalOnnxImageAnalyzer : IImageAnalyzer, IDisposable
     {
+        public const string ModelVersion = "mobilenetv2";
+
         private const int InputSize = 224;
         private const int TopK = 5;
 

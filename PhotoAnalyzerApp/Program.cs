@@ -32,7 +32,7 @@ services.AddSingleton<IFaceDetector, ScrfdFaceDetector>();
 services.AddSingleton<IFaceEmbedder, ArcFaceEmbedder>();
 services.AddSingleton<IFaceAnalyzer, OnnxFaceAnalyzer>();
 services.AddSingleton<IFaceRepository>(new SqliteFaceRepository(Path.Combine(album, "faces.db")));
-services.AddSingleton<IAnalysisCache>(new SqliteAnalysisCache(Path.Combine(album, "faces.db")));
+services.AddSingleton<IStageCache>(new SqliteStageCache(Path.Combine(album, "faces.db")));
 
 await using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
 
@@ -52,7 +52,7 @@ static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album, 
     var analyzer = provider.GetRequiredService<IImageAnalyzer>();
     var generator = provider.GetRequiredService<IDescriptionGenerator>();
     var ui = provider.GetRequiredService<IUserInterface>();
-    var cache = provider.GetRequiredService<IAnalysisCache>();
+    var cache = provider.GetRequiredService<IStageCache>();
 
     IFaceAnalyzer? faceAnalyzer = null;
     IFaceRepository? faceRepository = null;
@@ -80,45 +80,66 @@ static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album, 
     var prunedCache = cache.Prune(images);
     var prunedFaces = faceRepository?.PrunePhotos(images) ?? 0;
     if (prunedCache > 0 || prunedFaces > 0)
-        Console.Error.WriteLine($"pruned {prunedCache} cached result(s), {prunedFaces} photo(s) with faces for deleted files");
+        Console.Error.WriteLine($"pruned cached stage results for {prunedCache} deleted photo(s), {prunedFaces} photo(s) with faces");
 
     const double faceThreshold = 0.45;
+    var sceneParams = options.MinScore.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
     var analyzed = 0;
-    var skipped = 0;
+    var facesRecomputed = 0;
+    var upToDate = 0;
     var failures = 0;
     foreach (var image in images)
     {
         var info = new FileInfo(image);
 
-        if (!options.Force &&
-            cache.GetCachedDescription(image, info.LastWriteTimeUtc, info.Length, options.MinScore) is string cachedDescription)
-        {
-            await ui.ShowAsync(image, cachedDescription);
-            skipped++;
-            continue;
-        }
+        var sceneCached = options.Force ? null
+            : cache.Get(image, SqliteStageCache.SceneStage, LocalOnnxImageAnalyzer.ModelVersion, sceneParams, info.LastWriteTimeUtc, info.Length);
 
         string description;
-        try
+        if (sceneCached != null)
         {
-            var result = await analyzer.AnalyzeAsync(image);
-            result = TagFilter.ApplyScoreFloor(result, options.MinScore);
-            description = generator.GenerateDescription(result);
+            description = sceneCached;
         }
-        catch (Exception ex)
+        else
         {
-            failures++;
-            Console.Error.WriteLine($"{image}: analysis failed: {ex.Message}");
-            continue;
+            try
+            {
+                var result = await analyzer.AnalyzeAsync(image);
+                result = TagFilter.ApplyScoreFloor(result, options.MinScore);
+                description = generator.GenerateDescription(result);
+            }
+            catch (Exception ex)
+            {
+                failures++;
+                Console.Error.WriteLine($"{image}: analysis failed: {ex.Message}");
+                continue;
+            }
+            cache.Store(image, SqliteStageCache.SceneStage, LocalOnnxImageAnalyzer.ModelVersion, sceneParams, info.LastWriteTimeUtc, info.Length, description);
         }
 
-        var faceStageFailed = false;
+        var facesRan = false;
         if (faceAnalyzer != null && faceRepository != null)
         {
             try
             {
-                var faces = await faceAnalyzer.DetectAndEmbedAsync(image);
-                var detected = new List<MatchedFace>();
+                var facesJson = options.Force ? null
+                    : cache.Get(image, SqliteStageCache.FacesStage, SqliteFaceRepository.ModelVersion, FaceStageCodec.ParamsHash, info.LastWriteTimeUtc, info.Length);
+
+                IReadOnlyList<(FaceDetection Face, float[] Embedding)> faces;
+                if (facesJson != null)
+                {
+                    faces = FaceStageCodec.Decode(facesJson);
+                }
+                else
+                {
+                    var detectedFaces = await faceAnalyzer.DetectAndEmbedAsync(image);
+                    faces = detectedFaces.Select(f => (Face: f.Face, Embedding: f.Embedding)).ToList();
+                    cache.Store(image, SqliteStageCache.FacesStage, SqliteFaceRepository.ModelVersion, FaceStageCodec.ParamsHash, info.LastWriteTimeUtc, info.Length, FaceStageCodec.Encode(faces));
+                    facesRan = true;
+                    facesRecomputed++;
+                }
+
+                var detected = new List<MatchedFace>(faces.Count);
                 foreach (var face in faces)
                 {
                     var match = faceRepository.Match(face.Embedding, faceThreshold);
@@ -131,19 +152,16 @@ static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album, 
             }
             catch (Exception ex)
             {
-                faceStageFailed = true;
                 Console.Error.WriteLine($"{image}: face stage failed: {ex.Message}");
             }
         }
 
-        if (!faceStageFailed)
-            cache.Store(image, info.LastWriteTimeUtc, info.Length, options.MinScore, description);
-
         await ui.ShowAsync(image, description);
-        analyzed++;
+        if (sceneCached == null) analyzed++;
+        else if (!facesRan) upToDate++;
     }
 
-    Console.WriteLine($"Done. Analyzed {analyzed}, up-to-date {skipped}, {failures} failure(s).");
+    Console.WriteLine($"Done. Analyzed {analyzed} scene(s), recomputed {facesRecomputed} faces-stage(s), up-to-date {upToDate}, {failures} failure(s).");
 
     if (faceRepository != null)
     {
@@ -260,7 +278,6 @@ static int RunReview(IServiceProvider provider, ParseResult options)
 static int RunLabel(IServiceProvider provider, ParseResult options)
 {
     var faceRepository = provider.GetRequiredService<IFaceRepository>();
-    var cache = provider.GetRequiredService<IAnalysisCache>();
     const double faceThreshold = 0.45;
 
     faceRepository.Recluster(faceThreshold);
@@ -284,7 +301,6 @@ static int RunLabel(IServiceProvider provider, ParseResult options)
         faceRepository.Enroll(options.Person!, $"{face.PhotoPath}#face{face.Id}", face.Embedding);
 
     var affected = faceRepository.RematchUnmatched(faceThreshold);
-    cache.Remove(affected);
     Console.WriteLine($"labeled cluster {cluster.Id} as {options.Person} ({cluster.Faces.Count} face(s), {affected.Count} photo(s) affected).");
     Console.WriteLine("Run analyze to refresh descriptions for the affected photos.");
     return 0;
