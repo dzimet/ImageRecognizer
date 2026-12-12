@@ -1,40 +1,64 @@
 # Backlog
 
-Prioritized as Now / Next / Later / Icebox (product-owner review, 2026-12).
-Done items are collapsed at the bottom.
+Story-level backlog behind the plans in `ROADMAP.md` (positioning, tier analysis, and
+exit criteria live there). Phases ≈ quarters, 2027. Ordered within each phase;
+effort S/M/L. Done items collapsed at the bottom.
 
-## Now — make daily use feel good
+## Phase 1 — Measurement + semantic search  *(NOW)*
 | # | Story | Why | Effort |
 |---|-------|-----|--------|
-| N1 | ~~`--min-score <0..1>` tag floor for `analyze` (default 0.10; top tag always kept)~~ — DONE | Alt text like "volleyball (11%), …, diaper (3%)" is noise that erodes trust | S |
-| N2 | ~~Incremental scanning: cache per-photo result (path + mtime + size + settings), process only new/changed files; `--force` bypasses~~ — DONE (`analysis_cache` table in `<album>/faces.db`) | One new photo shouldn't trigger a full re-scan of a 5k-photo album | M |
-| N3 | ~~Reconcile/prune: drop face + cache rows for photos deleted from the album (runs during `analyze`)~~ — DONE (enrollment templates deliberately kept) | `search`/`review` must never reference deleted photos | S (fell out of N2) |
+| P1-1 | Pipeline stage refactor: per-stage cache records keyed `(photo, stage, model_version, params)`; scene + face stages moved onto it | Every later model swap must re-run *only* what changed; foundation for versioned CLIP/VLM stages | M |
+| P1-2 | CLIP image-embedding stage (ViT-B/16 or SigLIP ONNX) stored in the album DB | Semantic search is the market's #1 feature; vectors are also fuel for Phase-2 keywording | M |
+| P1-3 | `search --text "…"` and `find-similar <photo>` (cosine rank) | First shippable semantic search | S |
+| P1-4 | Frozen eval suite in CI: curated tag ground truth from `testdata/sample/metadata.jsonl`, ~100 text queries with expected ids, face pair set; metrics tag F1 / recall@10 / face pairwise F1; baseline published | Without measurement we can't claim "incrementally better" — this is the year's keystone | M |
+| P1-5 | Decide unit of trust: `faces.db` vs central catalog; shared-people-DB answer + ADR | Unblocks Phase 3 cross-album identities; decision, not code | S |
 
-## Next — enrollment loop that fits family photos
+Exit: recall@10 ≥ 60% on eval set; baselines published; no-op analyze sub-second @400; tests green.
+
+## Phase 2 — Keywording + metadata interop
 | # | Story | Why | Effort |
 |---|-------|-----|--------|
-| N4 | ~~`enroll --person X photo.jpg --face N` (select among detected faces; error output lists boxes)~~ — DONE | Family snapshots are group photos; hard-rejecting ≠1 face gates the whole feature | S |
-| N5 | ~~Cluster unknown faces; `review` shows clusters, labeling a cluster enrolls all members~~ — DONE (`label --person X --album DIR --cluster N`; `faces.cluster_id` rebuilt on analyze/review/label) | Face-by-face review is hopeless at album scale; turns review into the growth loop (design doc M3) | M |
+| P2-1 | ~4k-concept vocabulary (mined from freerangestock keywords) + CLIP multi-label classifier over P1-2 vectors | ImageNet-1k tags give 34% keyword agreement; concept classifier is the quality unlock | M |
+| P2-2 | Description v2: concept tags replace MobileNetV2 (eval-gated); `--min-score` carried over | Caption trust; MobileNetV2 retires once eval proves it | S |
+| P2-3 | EXIF read (date/GPS/camera) into catalog; `search --after/--before/--place` | Date/place queries are table stakes; GPS enables place grouping later | M |
+| P2-4 | XMP sidecar keyword write (`--xmp`), Lightroom round-trip documented | Pro-workflow interop — the Mid-tier moat (was Icebox) | M |
+| P2-5 | `dedup` verb: perceptual hash + CLIP near-duplicate report | Cheap after P1-2; market table stakes | S |
+| P2-6 | Blur/quality score column + `audit --blur` report | Culling signal for pros; feeds future best-pick work | S |
 
-## Later — hold, with reasons
-- `--force` re-embed on model upgrade (model_version in DB; N2's cache covers scene side)
-- Batch parallelism (`Parallel.ForEachAsync`, bounded) — only worth it after N2 shrinks work
-- Shared people-DB across albums (`--db`) — small change, but decide the privacy/unit-of-trust model first
+Exit: tag F1 beats MobileNetV2 baseline by published margin; keywords visible in Lightroom; dedup finds injected clones.
 
-## Icebox
-- EXIF/XMP embedding (sidecars already cover interop with PhotoPrism & co.)
-- GUI (CLI dogfooding isn't finished; no evidence yet)
-- Cloud analyzer swap (Azure/OpenAI) — contradicts the all-local privacy stance
+## Phase 3 — Throughput, captions, face v2
+| # | Story | Why | Effort |
+|---|-------|-----|--------|
+| P3-1 | GPU execution providers (DirectML/CUDA/CoreML) behind `--device auto`, CPU fallback | 50k-photo libraries need speed; GPU is the multiplier (was "batch parallelism", now properly scoped) | M |
+| P3-2 | Batch pipeline: bounded parallelism + async decode prefetch; ≥ 5 photos/s with faces | End-to-end throughput target | M |
+| P3-3 | Dense-caption generator behind `--captions dense` (SmolVLM/Qwen2.5-VL-class ONNX), ships only on eval win; template stays default | The "write alt text" quality lever — gated by P1-4, not vibes (was the "BLIP spike") | L |
+| P3-4 | Landmark-affine alignment upgrade for ArcFace | Better embeddings on off-angle faces; design-doc item | S |
+| P3-5 | Confidence-ranked cluster suggestions in review (similarity + temporal locality blend) | Review is the growth loop; make its first suggestion usually right | M |
+| P3-6 | Cross-album shared people store (per P1-5 ADR) | Identities shouldn't be re-learned per folder | M |
 
-## Evaluation worth doing before committing
-- Caption model (BLIP-class ONNX) replacing top-5 tags: the biggest quality lever on
-  "write alt text", but a multi-hundred-MB model + design spike. Timebox an eval once N1–N3 ship.
+Exit: ≥ 5 photos/s on GPU with eval outputs identical to CPU; face recall@0.45 improves; caption delta published win or lose.
+
+## Phase 4 — Local server + web review
+| # | Story | Why | Effort |
+|---|-------|-----|--------|
+| P4-1 | ASP.NET Core local service: search / clusters / labeling / timeline APIs | CLI review can't scale to human labeling; server is also the NAS/headless story (was "GUI", restructured) | L |
+| P4-2 | Web review/label UI: face-crop grid per cluster, one-click name, merge/split, inline suggestions | Label 100 clusters < 10 min; the UX that closes the loop | M |
+| P4-3 | OCR stage (PP-OCR-class ONNX) + text index joined into search | Signs/screenshots/receipts findable; Mid-tier table stakes | M |
+| P4-4 | fsnotify-driven watcher replacing cron | Daily-use friction | S |
+
+Exit: 100-cluster labeling dogfooded in-browser; server/CLI parity documented; OCR text searchable.
+
+## Icebox (unstructured, no phase)
+- Cloud analyzer swap — contradicts the local-first stance (roadmap non-goal)
+- Video understanding, memories/reels — blocked on proven search quality
+- Pet/animal identity — adjacent to face pipeline; revisit when faces v2 lands
 
 ---
 
 ## Done
 
-### Core (original backlog 1–5)
+### Foundation (original backlog 1–5)
 1. `IImageDecoder` + `ImageSharpDecoder` — ImageSharp confined to one adapter file
 2. Model acquisition — `scripts/get-model.sh`; `imagenet_classes.txt` ordering verified
 3. `LocalOnnxImageAnalyzer` — MobileNetV2, logits→softmax, top-5; dog.jpg → Samoyed (93%)
@@ -48,6 +72,16 @@ Done items are collapsed at the bottom.
 - F4 verbs `analyze`/`enroll`/`search`/`review` + people line in descriptions
 - F5 55 tests green; test portraits same-person 0.59–0.78, different-person ≤0.10
   (artsy RETRAT pair scores 0.27 in the reference too — model behavior, not a bug)
+
+### Hardening & scale (N1–N5, 2026-12)
+- N1 `--min-score` tag floor (top tag always kept)
+- N2 incremental `analysis_cache`; `--force` bypass
+- N3 prune face+cache rows for deleted photos (enrollment templates kept)
+- N4 `enroll --face N` for group photos
+- N5 persisted clustering + `label --cluster`; review shows clusters
+- Sample dataset: `scripts/get_sample_dataset.py` → 400 freerangestock photos +
+  `metadata.jsonl` ground-truth (400/400 analyzed 0 failures ~2 min; rerun 0.5s;
+  34% loose keyword agreement — the baseline Phase 1 measures against)
 
 ## Known constraints
 - ImageSharp pinned to 3.1.12 (key-free); 3.2.x/4.x require a license key for Release builds
