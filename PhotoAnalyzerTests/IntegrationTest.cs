@@ -31,6 +31,35 @@ public class IntegrationTest
         }
     }
 
+    [Fact]
+    public void ClipEmbedderRuns()
+    {
+        var model = FindAsset("clip-vit-base-patch16-vision.onnx");
+        if (model == null) return; // model not downloaded (scripts/get-model.sh); nothing to verify
+
+        using var image = new Image<Rgb24>(100, 140, new Rgb24(90, 130, 200));
+        var path = Path.Combine(Path.GetTempPath(), $"clip_embed_test_{Guid.NewGuid():N}.png");
+        try
+        {
+            image.SaveAsPng(path);
+
+            using var embedder = new ClipImageEmbedder(new ImageSharpDecoder(), model);
+            var embedding = embedder.EmbedAsync(path).GetAwaiter().GetResult();
+
+            Assert.Equal(512, embedding.Length);
+            var norm = MathF.Sqrt(embedding.Sum(v => v * v));
+            Assert.Equal(1f, norm, 4); // L2-normalized
+
+            // The same solid image must embed consistently.
+            var again = embedder.EmbedAsync(path).GetAwaiter().GetResult();
+            Assert.True(FaceMath.CosineSimilarity(embedding, again) > 0.999);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     private static string? FindAsset(string fileName)
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

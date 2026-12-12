@@ -20,6 +20,14 @@ download() {
 download mobilenetv2-7.onnx "https://github.com/onnx/models/raw/main/validated/vision/classification/mobilenet/model/mobilenetv2-7.onnx"
 download imagenet_classes.txt "https://raw.githubusercontent.com/pytorch/hub/master/imagenet_classes.txt"
 
+# CLIP ViT-B/16 (openai weights): standalone vision tower for image embeddings;
+# tokenizer files ride along for the text-query search stage (P1-3).
+download clip-vit-base-patch16-vision.onnx "https://huggingface.co/xplato/clip-vit-base-patch16-vision-onnx/resolve/main/model.onnx"
+download clip-vocab.json "https://huggingface.co/onnx-community/clip-vit-base-patch16-ONNX/resolve/main/vocab.json"
+download clip-merges.txt "https://huggingface.co/onnx-community/clip-vit-base-patch16-ONNX/resolve/main/merges.txt"
+download clip-config.json "https://huggingface.co/onnx-community/clip-vit-base-patch16-ONNX/resolve/main/config.json"
+download clip-preprocessor_config.json "https://huggingface.co/onnx-community/clip-vit-base-patch16-ONNX/resolve/main/preprocessor_config.json"
+
 # Face recognition: extract only the two models we use from the buffalo_l zip.
 if [ -s models/det_10g.onnx ] && [ -s models/w600k_r50.onnx ]; then
   echo "face models already present, skipping"

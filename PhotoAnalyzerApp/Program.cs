@@ -33,6 +33,8 @@ services.AddSingleton<IFaceEmbedder, ArcFaceEmbedder>();
 services.AddSingleton<IFaceAnalyzer, OnnxFaceAnalyzer>();
 services.AddSingleton<IFaceRepository>(new SqliteFaceRepository(Path.Combine(album, "faces.db")));
 services.AddSingleton<IStageCache>(new SqliteStageCache(Path.Combine(album, "faces.db")));
+services.AddSingleton<IImageEmbedder, ClipImageEmbedder>();
+services.AddSingleton<IImageEmbeddings>(new SqliteImageEmbeddings(Path.Combine(album, "faces.db")));
 
 await using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
 
@@ -66,6 +68,18 @@ static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album, 
         Console.Error.WriteLine($"note: face stage disabled ({ex.Message})");
     }
 
+    IImageEmbedder? clipEmbedder = null;
+    IImageEmbeddings? clipStore = null;
+    try
+    {
+        clipEmbedder = provider.GetRequiredService<IImageEmbedder>();
+        clipStore = provider.GetRequiredService<IImageEmbeddings>();
+    }
+    catch (Exception ex)
+    {
+        Console.Error.WriteLine($"note: clip stage disabled ({ex.Message})");
+    }
+
     List<string> images;
     try
     {
@@ -79,13 +93,15 @@ static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album, 
 
     var prunedCache = cache.Prune(images);
     var prunedFaces = faceRepository?.PrunePhotos(images) ?? 0;
-    if (prunedCache > 0 || prunedFaces > 0)
-        Console.Error.WriteLine($"pruned cached stage results for {prunedCache} deleted photo(s), {prunedFaces} photo(s) with faces");
+    var prunedEmbeddings = clipStore?.Prune(images) ?? 0;
+    if (prunedCache > 0 || prunedFaces > 0 || prunedEmbeddings > 0)
+        Console.Error.WriteLine($"pruned cached stage results for {prunedCache} deleted photo(s), {prunedFaces} photo(s) with faces, {prunedEmbeddings} embedding(s)");
 
     const double faceThreshold = 0.45;
     var sceneParams = options.MinScore.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
     var analyzed = 0;
     var facesRecomputed = 0;
+    var clipComputed = 0;
     var upToDate = 0;
     var failures = 0;
     foreach (var image in images)
@@ -156,12 +172,31 @@ static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album, 
             }
         }
 
+        var clipRan = false;
+        if (clipEmbedder != null && clipStore != null)
+        {
+            try
+            {
+                if (options.Force || clipStore.Get(image, ClipImageEmbedder.ModelVersion, info.LastWriteTimeUtc, info.Length) == null)
+                {
+                    var embedding = await clipEmbedder.EmbedAsync(image);
+                    clipStore.Upsert(image, ClipImageEmbedder.ModelVersion, info.LastWriteTimeUtc, info.Length, embedding);
+                    clipRan = true;
+                    clipComputed++;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"{image}: clip stage failed: {ex.Message}");
+            }
+        }
+
         await ui.ShowAsync(image, description);
         if (sceneCached == null) analyzed++;
-        else if (!facesRan) upToDate++;
+        else if (!facesRan && !clipRan) upToDate++;
     }
 
-    Console.WriteLine($"Done. Analyzed {analyzed} scene(s), recomputed {facesRecomputed} faces-stage(s), up-to-date {upToDate}, {failures} failure(s).");
+    Console.WriteLine($"Done. Analyzed {analyzed} scene(s), recomputed {facesRecomputed} faces-stage(s), {clipComputed} clip-embedding(s), up-to-date {upToDate}, {failures} failure(s).");
 
     if (faceRepository != null)
     {

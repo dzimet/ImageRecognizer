@@ -26,6 +26,25 @@ namespace PhotoAnalyzer.Implementations
             return Extract(image, width, height);
         }
 
+        // CLIP-style preprocessing: scale so the short side reaches `size`, then take the
+        // centered size x size window.
+        public RgbImage LoadRgbCenterCrop(string path, int size)
+        {
+            if (size <= 0) throw new ArgumentOutOfRangeException(nameof(size));
+
+            using var image = Image.Load<Rgb24>(path);
+            var scale = Math.Max((float)size / image.Width, (float)size / image.Height);
+            var scaledWidth = Math.Max(size, (int)Math.Round(image.Width * scale));
+            var scaledHeight = Math.Max(size, (int)Math.Round(image.Height * scale));
+
+            using var resized = image.Clone(ctx => ctx.Resize(scaledWidth, scaledHeight, KnownResamplers.Bicubic));
+            var left = (scaledWidth - size) / 2;
+            var top = (scaledHeight - size) / 2;
+            using var cropped = resized.Clone(ctx => ctx.Crop(new Rectangle(left, top, size, size)));
+
+            return Extract(cropped, size, size);
+        }
+
         public LetterboxDecode LoadRgbLetterbox(string path, int size)
         {
             if (size <= 0) throw new ArgumentOutOfRangeException(nameof(size));
