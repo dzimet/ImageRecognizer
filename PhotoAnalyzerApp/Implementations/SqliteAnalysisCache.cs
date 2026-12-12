@@ -93,6 +93,24 @@ namespace PhotoAnalyzer.Implementations
             return stale.Count;
         }
 
+        public int Remove(IReadOnlyCollection<string> photoPaths)
+        {
+            if (photoPaths.Count == 0) return 0;
+            using var transaction = _connection.BeginTransaction();
+            using (var delete = _connection.CreateCommand())
+            {
+                delete.CommandText = "DELETE FROM analysis_cache WHERE photo_path = $path";
+                delete.Parameters.AddWithValue("$path", 0);
+                foreach (var path in photoPaths)
+                {
+                    delete.Parameters["$path"].Value = path;
+                    delete.ExecuteNonQuery();
+                }
+            }
+            transaction.Commit();
+            return photoPaths.Count;
+        }
+
         public void Dispose() => _connection.Dispose();
     }
 }

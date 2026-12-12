@@ -10,5 +10,6 @@ namespace PhotoAnalyzer.Interfaces
         string? GetCachedDescription(string photoPath, DateTime lastWriteUtc, long length, double minScore);
         void Store(string photoPath, DateTime lastWriteUtc, long length, double minScore, string description);
         int Prune(IReadOnlyCollection<string> existingPaths);
+        int Remove(IReadOnlyCollection<string> photoPaths);
     }
 }

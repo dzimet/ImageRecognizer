@@ -66,4 +66,16 @@ public class SqliteAnalysisCacheTests : IDisposable
         Assert.Null(_cache.GetCachedDescription("/photos/gone.jpg", T, 10, 0.10));
         Assert.Equal(0, _cache.Prune(new[] { "/photos/keep.jpg" }));
     }
+
+    [Fact]
+    public void Remove_DeletesListedPaths()
+    {
+        _cache.Store("/a.jpg", T, 10, 0.10, "a");
+        _cache.Store("/b.jpg", T, 10, 0.10, "b");
+
+        Assert.Equal(1, _cache.Remove(new[] { "/a.jpg" }));
+        Assert.Null(_cache.GetCachedDescription("/a.jpg", T, 10, 0.10));
+        Assert.Equal("b", _cache.GetCachedDescription("/b.jpg", T, 10, 0.10));
+        Assert.Equal(0, _cache.Remove(System.Array.Empty<string>()));
+    }
 }

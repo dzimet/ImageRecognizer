@@ -139,4 +139,30 @@ public class CommandLineOptionsTests
         Assert.NotNull(CommandLineOptions.Parse(new[] { "enroll", "--person", "A", "--album", "/p", "--face", "2", "x.jpg", "y.jpg" }).Error);
         Assert.NotNull(CommandLineOptions.Parse(new[] { "analyze", "/p", "--face", "1" }).Error);
     }
+
+    [Fact]
+    public void LabelParsesClusterWithPersonAndAlbum()
+    {
+        var result = CommandLineOptions.Parse(new[] { "label", "--person", "Bob", "--album", "/p", "--cluster", "7" });
+        Assert.Null(result.Error);
+        Assert.Equal("label", result.Verb);
+        Assert.Equal("Bob", result.Person);
+        Assert.Equal(7L, result.Cluster);
+    }
+
+    [Fact]
+    public void LabelRequiresPersonAlbumAndCluster()
+    {
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "label", "--album", "/p", "--cluster", "7" }).Error);
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "label", "--person", "Bob", "--cluster", "7" }).Error);
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "label", "--person", "Bob", "--album", "/p" }).Error);
+    }
+
+    [Fact]
+    public void ClusterOnlyAppliesToLabelWithPositiveInt()
+    {
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "review", "--album", "/p", "--cluster", "7" }).Error);
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "label", "--person", "Bob", "--album", "/p", "--cluster", "x" }).Error);
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "label", "--person", "Bob", "--album", "/p", "--cluster", "0" }).Error);
+    }
 }

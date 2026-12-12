@@ -42,6 +42,7 @@ return parsed.Verb switch
     "enroll" => await RunEnrollAsync(provider, parsed),
     "search" => RunSearch(provider, parsed),
     "review" => RunReview(provider, parsed),
+    "label" => RunLabel(provider, parsed),
     _ => 1,
 };
 
@@ -143,6 +144,19 @@ static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album, 
     }
 
     Console.WriteLine($"Done. Analyzed {analyzed}, up-to-date {skipped}, {failures} failure(s).");
+
+    if (faceRepository != null)
+    {
+        try
+        {
+            faceRepository.Recluster(faceThreshold);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"note: clustering failed ({ex.Message})");
+        }
+    }
+
     return failures == 0 ? 0 : 2;
 }
 
@@ -207,19 +221,71 @@ static int RunSearch(IServiceProvider provider, ParseResult options)
 static int RunReview(IServiceProvider provider, ParseResult options)
 {
     var faceRepository = provider.GetRequiredService<IFaceRepository>();
-    var faces = faceRepository.GetUnmatchedFaces(options.ReviewLimit);
-    if (faces.Count == 0)
+    const double faceThreshold = 0.45;
+
+    try
+    {
+        faceRepository.Recluster(faceThreshold);
+    }
+    catch (Exception ex)
+    {
+        Console.Error.WriteLine($"note: clustering failed ({ex.Message})");
+    }
+
+    var clusters = faceRepository.GetClusters();
+    if (clusters.Count == 0)
     {
         Console.WriteLine("No unrecognized faces.");
         return 0;
     }
 
-    foreach (var face in faces)
+    var shown = 0;
+    foreach (var cluster in clusters)
     {
-        Console.WriteLine($"face {face.Id}  {face.PhotoPath}  box=({face.Face.X:F0},{face.Face.Y:F0},{face.Face.Width:F0}x{face.Face.Height:F0})");
-        foreach (var candidate in faceRepository.RankedCandidates(face.Embedding, 3))
+        if (shown >= options.ReviewLimit) break;
+        shown++;
+        Console.WriteLine($"cluster {cluster.Id} ({cluster.Faces.Count} face(s)):");
+        foreach (var face in cluster.Faces)
+            Console.WriteLine($"    face {face.Id}  {face.PhotoPath}  box=({face.Face.X:F0},{face.Face.Y:F0},{face.Face.Width:F0}x{face.Face.Height:F0})");
+        foreach (var candidate in faceRepository.RankedCandidates(cluster.Faces[0].Embedding, 3))
             Console.WriteLine($"    candidate: {candidate.Name} ({candidate.Similarity:F2})");
+        Console.WriteLine($"    to name this cluster: label --person <name> --album {options.AlbumDirectory} --cluster {cluster.Id}");
     }
-    Console.WriteLine($"Showing {faces.Count} unrecognized face(s).");
+
+    var suffix = clusters.Count > shown ? $" ({clusters.Count - shown} more)" : "";
+    Console.WriteLine($"Showing {shown} cluster(s){suffix}.");
+    return 0;
+}
+
+static int RunLabel(IServiceProvider provider, ParseResult options)
+{
+    var faceRepository = provider.GetRequiredService<IFaceRepository>();
+    var cache = provider.GetRequiredService<IAnalysisCache>();
+    const double faceThreshold = 0.45;
+
+    faceRepository.Recluster(faceThreshold);
+    var clusters = faceRepository.GetClusters();
+    FaceCluster? cluster = null;
+    foreach (var candidate in clusters)
+    {
+        if (candidate.Id == options.Cluster) cluster = candidate;
+    }
+    if (cluster == null)
+    {
+        Console.Error.WriteLine($"unknown cluster: {options.Cluster}");
+        Console.Error.WriteLine($"known clusters: {string.Join(", ", clusters.Select(c => c.Id))}");
+        return 1;
+    }
+
+    // One template per cluster member makes labeling idempotent (source_path is a
+    // stable face-id marker) and lets RematchUnmatched reach the whole cluster
+    // even when single-linkage members are only borderline similar to each other.
+    foreach (var face in cluster.Faces)
+        faceRepository.Enroll(options.Person!, $"{face.PhotoPath}#face{face.Id}", face.Embedding);
+
+    var affected = faceRepository.RematchUnmatched(faceThreshold);
+    cache.Remove(affected);
+    Console.WriteLine($"labeled cluster {cluster.Id} as {options.Person} ({cluster.Faces.Count} face(s), {affected.Count} photo(s) affected).");
+    Console.WriteLine("Run analyze to refresh descriptions for the affected photos.");
     return 0;
 }

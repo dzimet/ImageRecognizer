@@ -51,6 +51,25 @@ namespace PhotoAnalyzer.Implementations
                 CREATE INDEX IF NOT EXISTS idx_faces_person ON faces(person_id);
                 """;
             command.ExecuteNonQuery();
+
+            EnsureClusterColumn();
+        }
+
+        // Adds faces.cluster_id to pre-clustering databases.
+        private void EnsureClusterColumn()
+        {
+            using (var check = _connection.CreateCommand())
+            {
+                check.CommandText = "SELECT COUNT(*) FROM pragma_table_info('faces') WHERE name = 'cluster_id'";
+                if ((long)check.ExecuteScalar()! > 0) return;
+            }
+
+            using var migrate = _connection.CreateCommand();
+            migrate.CommandText = """
+                ALTER TABLE faces ADD COLUMN cluster_id INTEGER;
+                CREATE INDEX IF NOT EXISTS idx_faces_cluster ON faces(cluster_id);
+                """;
+            migrate.ExecuteNonQuery();
         }
 
         public IReadOnlyList<string> GetPeople()
@@ -236,6 +255,131 @@ namespace PhotoAnalyzer.Implementations
             }
             transaction.Commit();
             return stale.Count;
+        }
+
+        // Rebuilds cluster ids over all unmatched faces (matched faces keep no
+        // cluster). Call after analyses and before review/label.
+        public int Recluster(double threshold)
+        {
+            var faces = new List<(long Id, float[] Embedding)>();
+            using (var select = _connection.CreateCommand())
+            {
+                select.CommandText = "SELECT id, embedding FROM faces WHERE person_id IS NULL ORDER BY id";
+                using var reader = select.ExecuteReader();
+                while (reader.Read())
+                    faces.Add((reader.GetInt64(0), FromBytes(ReadBlob(reader, 1))));
+            }
+
+            var assignment = FaceClusterer.Cluster(faces, threshold);
+
+            using var transaction = _connection.BeginTransaction();
+            using (var reset = _connection.CreateCommand())
+            {
+                reset.CommandText = "UPDATE faces SET cluster_id = NULL";
+                reset.ExecuteNonQuery();
+            }
+            using (var update = _connection.CreateCommand())
+            {
+                update.CommandText = "UPDATE faces SET cluster_id = $cluster WHERE id = $id";
+                update.Parameters.AddWithValue("$cluster", 0L);
+                update.Parameters.AddWithValue("$id", 0L);
+                foreach (var (faceId, clusterId) in assignment)
+                {
+                    update.Parameters["$cluster"].Value = clusterId;
+                    update.Parameters["$id"].Value = faceId;
+                    update.ExecuteNonQuery();
+                }
+            }
+            transaction.Commit();
+            return assignment.Count;
+        }
+
+        // Groups unmatched faces by cluster id, largest cluster first.
+        public IReadOnlyList<FaceCluster> GetClusters()
+        {
+            var grouped = new Dictionary<long, List<StoredFace>>();
+            using var command = _connection.CreateCommand();
+            command.CommandText = """
+                SELECT id, photo_path, x, y, w, h, score, embedding, landmarks, cluster_id
+                FROM faces WHERE cluster_id IS NOT NULL ORDER BY cluster_id, id
+                """;
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                var landmarks = reader.IsDBNull(8) ? new float[0] : FromBytes(ReadBlob(reader, 8));
+                var face = new FaceDetection(
+                    (float)reader.GetDouble(2), (float)reader.GetDouble(3),
+                    (float)reader.GetDouble(4), (float)reader.GetDouble(5),
+                    (float)reader.GetDouble(6), landmarks);
+                var stored = new StoredFace(reader.GetInt64(0), reader.GetString(1), face, null, FromBytes(ReadBlob(reader, 7)));
+                var clusterId = reader.GetInt64(9);
+                if (!grouped.TryGetValue(clusterId, out var list)) grouped[clusterId] = list = new List<StoredFace>();
+                list.Add(stored);
+            }
+
+            var clusters = grouped
+                .Select(kv => new FaceCluster(kv.Key, kv.Value))
+                .ToList();
+            clusters.Sort((a, b) => b.Faces.Count != a.Faces.Count
+                ? b.Faces.Count.CompareTo(a.Faces.Count)
+                : a.Id.CompareTo(b.Id));
+            return clusters;
+        }
+
+        // Matches still-unmatched faces against current templates (e.g. after
+        // label added new ones) and returns the affected photo paths.
+        public IReadOnlyList<string> RematchUnmatched(double threshold)
+        {
+            var templates = new List<(long PersonId, float[] Embedding)>();
+            using (var select = _connection.CreateCommand())
+            {
+                select.CommandText = "SELECT person_id, embedding FROM templates";
+                using var reader = select.ExecuteReader();
+                while (reader.Read())
+                    templates.Add((reader.GetInt64(0), FromBytes(ReadBlob(reader, 1))));
+            }
+            if (templates.Count == 0) return new List<string>();
+
+            var affected = new HashSet<string>();
+            using var transaction = _connection.BeginTransaction();
+            using (var select = _connection.CreateCommand())
+            using (var update = _connection.CreateCommand())
+            {
+                select.CommandText = "SELECT id, photo_path, embedding FROM faces WHERE person_id IS NULL ORDER BY id";
+                update.CommandText = "UPDATE faces SET person_id = $person, similarity = $sim, cluster_id = NULL WHERE id = $id";
+                update.Parameters.AddWithValue("$person", 0L);
+                update.Parameters.AddWithValue("$sim", 0.0);
+                update.Parameters.AddWithValue("$id", 0L);
+
+                using var reader = select.ExecuteReader();
+                var pending = new List<(long Id, string PhotoPath, float[] Embedding)>();
+                while (reader.Read())
+                    pending.Add((reader.GetInt64(0), reader.GetString(1), FromBytes(ReadBlob(reader, 2))));
+
+                foreach (var (id, photoPath, embedding) in pending)
+                {
+                    var bestPerson = 0L;
+                    var bestSimilarity = double.MinValue;
+                    foreach (var (personId, template) in templates)
+                    {
+                        var similarity = FaceMath.CosineSimilarity(embedding, template);
+                        if (similarity > bestSimilarity)
+                        {
+                            bestSimilarity = similarity;
+                            bestPerson = personId;
+                        }
+                    }
+                    if (bestSimilarity < threshold) continue;
+
+                    update.Parameters["$person"].Value = bestPerson;
+                    update.Parameters["$sim"].Value = (float)bestSimilarity;
+                    update.Parameters["$id"].Value = id;
+                    update.ExecuteNonQuery();
+                    affected.Add(photoPath);
+                }
+            }
+            transaction.Commit();
+            return new List<string>(affected);
         }
 
         private long GetOrCreatePersonId(string person)
