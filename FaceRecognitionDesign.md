@@ -43,13 +43,22 @@ people(id, name UNIQUE)
 templates(person_id, embedding BLOB, source_path)     -- one row per enrollment photo
 faces(photo_path, x, y, w, h, det_score, embedding BLOB, person_id NULL, similarity,
       cluster_id NULL)
+stage_results(photo_path, stage, model_version, params_hash, last_write_ticks, length,
+      result TEXT)   -- PK (photo_path, stage); stage ∈ {scene, faces}
 ```
 SQLite rather than per-image sidecars because the core query is *"all photos of X"* across
-the whole album. `cluster_id` groups unmatched faces that look like the same person
+the whole album. `stage_results` decouples the scene-description and face-detection stages:
+each is recomputed only when the photo, its model version, or the stage params change, and
+the `faces` rows / people line are re-derived from the cached embeddings on every `analyze`.
+recomputed only when the photo, its model version, or the stage params change, and the
+`faces` rows / people line are re-derived from the cached embeddings on every `analyze`.
+`person_id`/`similarity` in `faces` are the current template match (always fresh);
+`cluster_id` groups unmatched faces that look like the same person
 (greedy single-linkage cosine over stored embeddings; a cluster's id is its lowest face
 id, so ids are stable until the face rows change); it is rebuilt by `Recluster` at the
 end of `analyze` and before `review`/`label`. Older `faces.db` files gain the column via
-`ALTER TABLE` on open.
+`ALTER TABLE` on open; a legacy `analysis_cache` table is folded into `stage_results`
+scene rows (people line stripped, so it re-derives fresh) on open.
 Sidecar `.txt` descriptions stay and gain a people line:
 `This photo shows beach (99%). With: Alice, Bob.` / `With 1 unrecognized person.`
 
@@ -65,10 +74,10 @@ PhotoAnalyzerApp label   --person "Alice" --album <dir> --cluster N     # name a
 `--face N` (1-based, ordered by detection score); without it `enroll` fails with a
 listing of the detected boxes so you can pick. `review` groups unmatched faces into
 clusters (largest first, capped by `--limit`); `label` enrolls one template per cluster
-member (source_path `<photo>#face<id>` keeps it idempotent), re-matches all unmatched
-faces against the new templates, and invalidates the affected photos' cached
-descriptions — run `analyze` to rewrite them with the people line. Face and
-`analysis_cache` rows for
+member (source_path `<photo>#face<id>` keeps it idempotent) and re-matches all unmatched
+faces against the new templates — matching is recomputed on every `analyze` from cached
+face detections/embeddings, so the next `analyze` refreshes people lines without re-running
+the models. Face rows and cached stage results for
 photos deleted from the album are pruned at the start of each `analyze`; enrollment templates
 survive photo deletion (identities are removed only via the repository's `DeletePerson`).
 

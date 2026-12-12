@@ -7,7 +7,7 @@ effort S/M/L. Done items collapsed at the bottom.
 ## Phase 1 — Measurement + semantic search  *(NOW)*
 | # | Story | Why | Effort |
 |---|-------|-----|--------|
-| P1-1 | Pipeline stage refactor: per-stage cache records keyed `(photo, stage, model_version, params)`; scene + face stages moved onto it | Every later model swap must re-run *only* what changed; foundation for versioned CLIP/VLM stages | M |
+| ~~P1-1~~ | ~~Pipeline stage refactor: per-stage cache records keyed `(photo, stage, model_version, params)`; scene + face stages moved onto it~~ **DONE** — `stage_results` table, `SqliteStageCache` + `FaceStageCodec`; people line now re-derives every run from cached embeddings (labeling needs no cache invalidation); 92 tests | | |
 | P1-2 | CLIP image-embedding stage (ViT-B/16 or SigLIP ONNX) stored in the album DB | Semantic search is the market's #1 feature; vectors are also fuel for Phase-2 keywording | M |
 | P1-3 | `search --text "…"` and `find-similar <photo>` (cosine rank) | First shippable semantic search | S |
 | P1-4 | Frozen eval suite in CI: curated tag ground truth from `testdata/sample/metadata.jsonl`, ~100 text queries with expected ids, face pair set; metrics tag F1 / recall@10 / face pairwise F1; baseline published | Without measurement we can't claim "incrementally better" — this is the year's keystone | M |

@@ -78,9 +78,12 @@ MobileNetV2 + insightface buffalo_l (SCRFD `det_10g.onnx` + ArcFace `w600k_r50.o
 Test portraits for the gated integration tests: `scripts/get-testdata.sh` → `testdata/` (gitignored).
 A larger sample album for scale-testing: `scripts/get_sample_dataset.py [count]` → `testdata/sample/`
 (freerangestock.com royalty-free photos + `metadata.jsonl` with their titles/keywords/descriptions).
-The face database lives at `<album>/faces.db` (gitignored); it also holds the `analysis_cache`
-table (photo path + mtime + size + min-score → description) so `analyze` only reprocesses
-new/changed photos, prints cached descriptions for the rest, and prunes rows of deleted photos.
+The face database lives at `<album>/faces.db` (gitignored); it also holds the `stage_results`
+table — one row per (photo, stage), caching the scene description and the face detections +
+embeddings keyed by model version, stage params, file mtime and size — so `analyze` skips each
+stage independently for unchanged photos, always recomputes person matching (cheap) from the
+cached embeddings, and prunes rows of deleted photos. A legacy single-stage `analysis_cache`
+table is migrated to scene-stage rows automatically on first open.
 
 ## Extensibility Points
 | Point | What you can change | Example |
