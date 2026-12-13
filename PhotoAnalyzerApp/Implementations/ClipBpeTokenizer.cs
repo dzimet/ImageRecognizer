@@ -6,6 +6,8 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
+using PhotoAnalyzer;
+
 namespace PhotoAnalyzer.Implementations
 {
     // OpenAI CLIP BPE tokenizer: byte-level pre-tokenizer + greedy merge, with the
@@ -32,7 +34,7 @@ namespace PhotoAnalyzer.Implementations
 
         public ClipBpeTokenizer(string vocabPath, string mergesPath)
         {
-            _vocab = JsonSerializer.Deserialize<Dictionary<string, int>>(File.ReadAllText(vocabPath))
+            _vocab = JsonSerializer.Deserialize(File.ReadAllText(vocabPath), AppJsonContext.Default.DictionaryStringInt32)
                      ?? throw new InvalidDataException($"unparseable vocab: {vocabPath}");
 
             _ranks = new Dictionary<(string, string), int>();

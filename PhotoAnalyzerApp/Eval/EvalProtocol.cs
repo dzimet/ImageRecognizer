@@ -5,6 +5,8 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 
+using PhotoAnalyzer;
+
 namespace PhotoAnalyzer.Eval
 {
     public sealed record EvalQuery(string Id, string Family, string Query, IReadOnlyList<string> ExpectedFiles);
@@ -153,10 +155,10 @@ namespace PhotoAnalyzer.Eval
         }
 
         public static string SerializeMetrics(EvalMetrics metrics) =>
-            JsonSerializer.Serialize(metrics, new JsonSerializerOptions { WriteIndented = true });
+            JsonSerializer.Serialize(metrics, EvalWriteJsonContext.Default.EvalMetrics);
 
         public static EvalMetrics LoadMetrics(string path) =>
-            JsonSerializer.Deserialize<EvalMetrics>(File.ReadAllText(path))
+            JsonSerializer.Deserialize(File.ReadAllText(path), AppJsonContext.Default.EvalMetrics)
             ?? throw new InvalidDataException($"empty metrics file: {path}");
 
         public static IReadOnlyList<string> CheckRegression(EvalMetrics current, EvalMetrics baseline, double tolerance = 0.02)

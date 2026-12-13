@@ -57,7 +57,10 @@ namespace PhotoAnalyzer
     {
         public const int Schema = 1;
 
-        public static string ToJson(object payload) => JsonSerializer.Serialize(payload);
+        [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage(
+            "ReflectionAnalysis", "IL2026:RequiresUnreferencedCode",
+            Justification = "Every payload type serialized here is registered in AppJsonContext.")]
+        public static string ToJson<T>(T payload) => JsonSerializer.Serialize(payload, AppJsonContext.Default.Options);
 
         public static double Round(double value) => Math.Round(value, 3);
 

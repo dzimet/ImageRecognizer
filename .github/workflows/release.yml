@@ -21,7 +21,7 @@ jobs:
       - name: Publish
         run: >
           dotnet publish PhotoAnalyzerApp -c Release -r ${{ matrix.rid }}
-          --self-contained -p:PublishSingleFile=true
+          --self-contained -p:PublishSingleFile=true -p:PublishTrimmed=true
           -o dist/${{ matrix.rid }}
       - name: Package
         run: |
