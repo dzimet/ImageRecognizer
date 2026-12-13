@@ -39,7 +39,7 @@ public class SqliteMigrationsTests : IDisposable
         {
             var command = connection.CreateCommand();
             command.CommandText = "PRAGMA user_version";
-            Assert.Equal(1L, Convert.ToInt64(command.ExecuteScalar()));
+            Assert.Equal(2L, Convert.ToInt64(command.ExecuteScalar()));
         }
     }
 
@@ -53,6 +53,75 @@ public class SqliteMigrationsTests : IDisposable
         using (new SqliteImageEmbeddings(_dbPath)) { }
 
         Assert.Equal(new[] { Path.Combine(_dir, "photo.jpg") }, SelectPhotoPaths("image_embeddings"));
+    }
+
+    [Fact]
+    public void V1DatabasesGetRebuiltWithCompositeKeysAndKeepRows()
+    {
+        using (var connection = OpenRaw())
+        {
+            var command = connection.CreateCommand();
+            command.CommandText = """
+                CREATE TABLE image_embeddings (
+                    photo_path TEXT PRIMARY KEY,
+                    model_version TEXT NOT NULL,
+                    last_write_ticks INTEGER NOT NULL,
+                    length INTEGER NOT NULL,
+                    embedding BLOB NOT NULL
+                );
+                CREATE TABLE stage_results (
+                    photo_path TEXT NOT NULL,
+                    stage TEXT NOT NULL,
+                    model_version TEXT NOT NULL,
+                    params_hash TEXT NOT NULL,
+                    last_write_ticks INTEGER NOT NULL,
+                    length INTEGER NOT NULL,
+                    result TEXT NOT NULL,
+                    PRIMARY KEY (photo_path, stage)
+                );
+                INSERT INTO image_embeddings VALUES ('/p/a.jpg', 'clip-v1', 0, 1, x'0000003F');
+                INSERT INTO stage_results VALUES ('/p/a.jpg', 'scene', 'mobilenet-v1', 'h', 0, 1, 'a lake');
+                PRAGMA user_version = 1;
+                """;
+            command.ExecuteNonQuery();
+        }
+
+        using (var embeddings = new SqliteImageEmbeddings(_dbPath))
+        using (var cache = new SqliteStageCache(_dbPath))
+        {
+            Assert.True(embeddings.GetAll("clip-v1").ContainsKey("/p/a.jpg"));
+            Assert.NotNull(cache.Get("/p/a.jpg", "scene", "mobilenet-v1", "h", new DateTime(0, DateTimeKind.Utc), 1));
+
+            embeddings.Upsert("/p/a.jpg", "clip-v2", new DateTime(0, DateTimeKind.Utc), 1, new[] { 1.0f });
+            cache.Store("/p/a.jpg", "scene", "mobilenet-v2", "h", new DateTime(0, DateTimeKind.Utc), 1, "a river");
+
+            Assert.True(embeddings.GetAll("clip-v1").ContainsKey("/p/a.jpg"));
+            Assert.True(embeddings.GetAll("clip-v2").ContainsKey("/p/a.jpg"));
+            Assert.Equal("a lake", cache.Get("/p/a.jpg", "scene", "mobilenet-v1", "h", new DateTime(0, DateTimeKind.Utc), 1));
+            Assert.Equal("a river", cache.Get("/p/a.jpg", "scene", "mobilenet-v2", "h", new DateTime(0, DateTimeKind.Utc), 1));
+        }
+
+        using (var connection = OpenRaw())
+        {
+            var command = connection.CreateCommand();
+            command.CommandText = "PRAGMA user_version";
+            Assert.Equal(2L, Convert.ToInt64(command.ExecuteScalar()));
+            command.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE name LIKE '%_v1old'";
+            Assert.Equal(0L, Convert.ToInt64(command.ExecuteScalar()));
+        }
+    }
+
+    [Fact]
+    public void FreshDatabasesComeUpAtV2WithoutRebuild()
+    {
+        using (new SqliteImageEmbeddings(_dbPath)) { }
+
+        using (var connection = OpenRaw())
+        {
+            var command = connection.CreateCommand();
+            command.CommandText = "SELECT sql FROM sqlite_master WHERE name = 'image_embeddings'";
+            Assert.Contains("PRIMARY KEY (photo_path, model_version)", (string)command.ExecuteScalar()!);
+        }
     }
 
     [Fact]

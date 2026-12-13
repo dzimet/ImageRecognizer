@@ -14,7 +14,7 @@ namespace PhotoAnalyzer.Implementations
     // stores as a safety net so a fresh database still comes up correctly.
     public static class SqliteMigrations
     {
-        public const int CurrentSchemaVersion = 1;
+        public const int CurrentSchemaVersion = 2;
 
         private static readonly string[] PhotoPathTables = { "stage_results", "faces", "image_embeddings" };
 
@@ -26,12 +26,83 @@ namespace PhotoAnalyzer.Implementations
             // before this migration frame existed, so it is not version-gated.
             NormalizePhotoKeys(connection, databasePath);
 
+            // v2: composite photo+model primary keys so two model versions can coexist
+            // (side-by-side eval A/B). Table-content detection keeps this idempotent and
+            // makes it a no-op on fresh databases, whatever version stamp they carry.
             if (current != CurrentSchemaVersion)
             {
+                RebuildForCompositeKeys(connection, "image_embeddings",
+                    "photo_path TEXT PRIMARY KEY",
+                    """
+                    CREATE TABLE image_embeddings_new (
+                        photo_path TEXT NOT NULL,
+                        model_version TEXT NOT NULL,
+                        last_write_ticks INTEGER NOT NULL,
+                        length INTEGER NOT NULL,
+                        embedding BLOB NOT NULL,
+                        PRIMARY KEY (photo_path, model_version)
+                    );
+                    """);
+                RebuildForCompositeKeys(connection, "stage_results",
+                    "PRIMARY KEY (photo_path, stage)",
+                    """
+                    CREATE TABLE stage_results_new (
+                        photo_path TEXT NOT NULL,
+                        stage TEXT NOT NULL,
+                        model_version TEXT NOT NULL,
+                        params_hash TEXT NOT NULL,
+                        last_write_ticks INTEGER NOT NULL,
+                        length INTEGER NOT NULL,
+                        result TEXT NOT NULL,
+                        PRIMARY KEY (photo_path, stage, model_version)
+                    );
+                    """);
+
                 using var set = connection.CreateCommand();
                 set.CommandText = $"PRAGMA user_version = {CurrentSchemaVersion}";
                 set.ExecuteNonQuery();
             }
+        }
+
+        // Rebuilds a table when its stored DDL still matches the pre-v2 shape.
+        // The old PK constrained fewer columns than the new one, so the copy cannot
+        // collide; a fresh database already has the new DDL and is left untouched.
+        private static void RebuildForCompositeKeys(SqliteConnection connection, string table, string oldPkMarker, string createNewDdl)
+        {
+            string? ddl;
+            using (var select = connection.CreateCommand())
+            {
+                select.CommandText = "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = $name";
+                select.Parameters.AddWithValue("$name", table);
+                ddl = select.ExecuteScalar() as string;
+            }
+
+            if (ddl == null || !ddl.Contains(oldPkMarker, StringComparison.OrdinalIgnoreCase)) return;
+
+            using var transaction = connection.BeginTransaction();
+            using (var rebuild = connection.CreateCommand())
+            {
+                var columns = string.Join(", ", OldColumns(connection, table));
+                rebuild.CommandText = $"""
+                    ALTER TABLE {table} RENAME TO {table}_v1old;
+                    {createNewDdl}
+                    ALTER TABLE {table}_new RENAME TO {table};
+                    INSERT INTO {table} ({columns}) SELECT {columns} FROM {table}_v1old;
+                    DROP TABLE {table}_v1old;
+                    """;
+                rebuild.ExecuteNonQuery();
+            }
+            transaction.Commit();
+        }
+
+        private static IEnumerable<string> OldColumns(SqliteConnection connection, string table)
+        {
+            var columns = new List<string>();
+            using var command = connection.CreateCommand();
+            command.CommandText = $"SELECT name FROM pragma_table_info('{table}')";
+            using var reader = command.ExecuteReader();
+            while (reader.Read()) columns.Add(reader.GetString(0));
+            return columns;
         }
 
         private static long ReadUserVersion(SqliteConnection connection)

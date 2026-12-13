@@ -32,7 +32,7 @@ namespace PhotoAnalyzer.Implementations
                         last_write_ticks INTEGER NOT NULL,
                         length INTEGER NOT NULL,
                         result TEXT NOT NULL,
-                        PRIMARY KEY (photo_path, stage)
+                        PRIMARY KEY (photo_path, stage, model_version)
                     );
                     """;
                 command.ExecuteNonQuery();
@@ -87,8 +87,8 @@ namespace PhotoAnalyzer.Implementations
             command.CommandText = """
                 INSERT INTO stage_results (photo_path, stage, model_version, params_hash, last_write_ticks, length, result)
                 VALUES ($path, $stage, $model, $params, $ticks, $length, $result)
-                ON CONFLICT(photo_path, stage) DO UPDATE SET
-                    model_version = $model, params_hash = $params,
+                ON CONFLICT(photo_path, stage, model_version) DO UPDATE SET
+                    params_hash = $params,
                     last_write_ticks = $ticks, length = $length, result = $result
                 """;
             command.Parameters.AddWithValue("$path", photoPath);

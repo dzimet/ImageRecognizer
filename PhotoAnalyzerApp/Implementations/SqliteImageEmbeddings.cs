@@ -22,11 +22,12 @@ namespace PhotoAnalyzer.Implementations
             using var command = _connection.CreateCommand();
             command.CommandText = """
                 CREATE TABLE IF NOT EXISTS image_embeddings (
-                    photo_path TEXT PRIMARY KEY,
+                    photo_path TEXT NOT NULL,
                     model_version TEXT NOT NULL,
                     last_write_ticks INTEGER NOT NULL,
                     length INTEGER NOT NULL,
-                    embedding BLOB NOT NULL
+                    embedding BLOB NOT NULL,
+                    PRIMARY KEY (photo_path, model_version)
                 );
                 """;
             command.ExecuteNonQuery();
@@ -56,8 +57,8 @@ namespace PhotoAnalyzer.Implementations
             command.CommandText = """
                 INSERT INTO image_embeddings (photo_path, model_version, last_write_ticks, length, embedding)
                 VALUES ($path, $model, $ticks, $length, $emb)
-                ON CONFLICT(photo_path) DO UPDATE SET
-                    model_version = $model, last_write_ticks = $ticks, length = $length, embedding = $emb
+                ON CONFLICT(photo_path, model_version) DO UPDATE SET
+                    last_write_ticks = $ticks, length = $length, embedding = $emb
                 """;
             command.Parameters.AddWithValue("$path", photoPath);
             command.Parameters.AddWithValue("$model", modelVersion);
