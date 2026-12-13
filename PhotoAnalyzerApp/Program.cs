@@ -226,6 +226,7 @@ static async Task<int> RunEnrollAsync(IServiceProvider provider, ParseResult opt
 
     var enrolled = 0;
     var failures = 0;
+    var outcomes = new List<EnrollPhotoDto>();
     foreach (var path in options.PhotoPaths)
     {
         try
@@ -247,15 +248,24 @@ static async Task<int> RunEnrollAsync(IServiceProvider provider, ParseResult opt
 
             faceRepository.Enroll(options.Person!, PhotoKeys.Normalize(path), faces[faceIndex].Embedding);
             enrolled++;
-            Console.WriteLine($"enrolled {options.Person} from {path}{(options.Face != null ? $" (face {options.Face})" : "")}");
+            outcomes.Add(new EnrollPhotoDto(path, true, null));
+            if (!options.Json)
+                Console.WriteLine($"enrolled {options.Person} from {path}{(options.Face != null ? $" (face {options.Face})" : "")}");
         }
         catch (Exception ex)
         {
             failures++;
+            outcomes.Add(new EnrollPhotoDto(path, false, ex.Message));
             Console.Error.WriteLine($"{path}: enroll failed: {ex.Message}");
         }
     }
 
+    if (options.Json)
+    {
+        Console.WriteLine(MachineOutput.ToJson(MachineOutput.Enroll(
+            PhotoKeys.Normalize(options.AlbumDirectory!), options.Person!, outcomes)));
+        return failures == 0 ? 0 : 2;
+    }
     Console.WriteLine($"Done. Enrolled {enrolled} photo(s), {failures} failure(s).");
     return failures == 0 ? 0 : 2;
 }
@@ -274,6 +284,13 @@ static async Task<int> RunSearchAsync(IServiceProvider provider, ParseResult opt
     }
 
     var photos = faceRepository.FindPersonPhotos(options.Person!);
+    if (options.Json)
+    {
+        Console.WriteLine(MachineOutput.ToJson(MachineOutput.Search(
+            PhotoKeys.Normalize(options.AlbumDirectory!), null, options.Person,
+            photos.Select(p => (p.PhotoPath, (double)p.Similarity)))));
+        return 0;
+    }
     foreach (var (path, similarity) in photos)
         Console.WriteLine($"{similarity:F2}  {path}");
     Console.WriteLine($"Found {photos.Count} photo(s) of {options.Person}.");
@@ -308,6 +325,12 @@ static async Task<int> RunSearchTextAsync(IServiceProvider provider, ParseResult
         .Take(options.ReviewLimit)
         .ToList();
 
+    if (options.Json)
+    {
+        Console.WriteLine(MachineOutput.ToJson(MachineOutput.Search(
+            PhotoKeys.Normalize(options.AlbumDirectory!), options.Text, null, ranked)));
+        return 0;
+    }
     foreach (var (path, similarity) in ranked)
         Console.WriteLine($"{similarity:F3}  {path}");
     Console.WriteLine($"Found {ranked.Count} photo(s) matching \"{options.Text}\".");
@@ -334,6 +357,12 @@ static int RunFindSimilar(IServiceProvider provider, ParseResult options)
         .Take(options.ReviewLimit)
         .ToList();
 
+    if (options.Json)
+    {
+        Console.WriteLine(MachineOutput.ToJson(MachineOutput.FindSimilar(
+            PhotoKeys.Normalize(options.AlbumDirectory!), target, ranked)));
+        return 0;
+    }
     foreach (var (path, similarity) in ranked)
         Console.WriteLine($"{similarity:F3}  {path}");
     Console.WriteLine($"Found {ranked.Count} photo(s) similar to {options.PhotoPaths[0]}.");
@@ -362,6 +391,27 @@ static int RunReview(IServiceProvider provider, ParseResult options)
     }
 
     var shown = 0;
+    if (options.Json)
+    {
+        var payloads = new List<ReviewClusterDto>();
+        foreach (var cluster in clusters)
+        {
+            if (shown >= options.ReviewLimit) break;
+            shown++;
+            payloads.Add(new ReviewClusterDto(
+                cluster.Id,
+                cluster.Faces.Count,
+                cluster.Faces.Select(f => new ReviewFaceDto(f.Id, f.PhotoPath,
+                    new[] { f.Face.X, f.Face.Y, f.Face.Width, f.Face.Height }
+                        .Select(v => MachineOutput.Round(v)).ToList())).ToList(),
+                faceRepository.RankedCandidates(cluster.Faces[0].Embedding, 3)
+                    .Select(c => new ReviewCandidateDto(c.Name, MachineOutput.Round(c.Similarity))).ToList()));
+        }
+        Console.WriteLine(MachineOutput.ToJson(new ReviewPayload(
+            MachineOutput.Schema, "review", PhotoKeys.Normalize(options.AlbumDirectory!),
+            shown, clusters.Count, payloads)));
+        return 0;
+    }
     foreach (var cluster in clusters)
     {
         if (shown >= options.ReviewLimit) break;

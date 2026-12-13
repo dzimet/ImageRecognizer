@@ -221,4 +221,44 @@ public class CommandLineOptionsTests
         Assert.NotNull(CommandLineOptions.Parse(new[] { "find-similar", "/p/a.jpg", "/p/b.jpg", "--album", "/photos" }).Error);
         Assert.NotNull(CommandLineOptions.Parse(new[] { "find-similar", "/p/a.jpg" }).Error);
     }
+
+    [Fact]
+    public void ParsesJsonFlagOnSupportedVerbs()
+    {
+        foreach (var args in new[]
+        {
+            new[] { "search", "--text", "x", "--album", "/p", "--json" },
+            new[] { "find-similar", "/p/a.jpg", "--album", "/p", "--json" },
+            new[] { "enroll", "--person", "bob", "--album", "/p", "--json", "/p/a.jpg" },
+            new[] { "review", "--album", "/p", "--json" },
+        })
+        {
+            var result = CommandLineOptions.Parse(args);
+            Assert.Null(result.Error);
+            Assert.True(result.Json);
+        }
+    }
+
+    [Fact]
+    public void JsonFlagRejectedOnUnsupportedVerbs()
+    {
+        foreach (var args in new[]
+        {
+            new[] { "analyze", "/p", "--json" },
+            new[] { "eval", "--album", "/p", "--json" },
+            new[] { "label", "--person", "bob", "--album", "/p", "--cluster", "1", "--json" },
+        })
+        {
+            Assert.NotNull(CommandLineOptions.Parse(args).Error);
+        }
+    }
+
+    [Fact]
+    public void JsonFlagDefaultsToFalse()
+    {
+        var result = CommandLineOptions.Parse(new[] { "search", "--person", "bob", "--album", "/p" });
+
+        Assert.Null(result.Error);
+        Assert.False(result.Json);
+    }
 }

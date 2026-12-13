@@ -18,6 +18,7 @@ namespace PhotoAnalyzer
         string? OutPath,
         string? BaselinePath,
         string? FacesDir,
+        bool Json,
         string? Error);
 
     public static class CommandLineOptions
@@ -39,6 +40,9 @@ namespace PhotoAnalyzer
               PhotoAnalyzerApp eval    --album <dir> [--faces <dir>] [--queries <file>]
                                        [--out <file>] [--baseline <file>]
 
+            Exit codes: 0 success; 1 usage error or unrecoverable failure;
+            2 partial failure (analyze/enroll with failed photos, eval baseline regression).
+
             A bare <album-directory> is equivalent to: analyze <album-directory>
 
             Options:
@@ -54,6 +58,8 @@ namespace PhotoAnalyzer
 
             Analysis results are cached in <album>/faces.db; unchanged photos are skipped
             on re-analysis (their cached description is still printed / written).
+            --json prints machine-readable JSON (schema field for evolution) instead
+            of human text for search/find-similar/enroll/review.
             review groups unrecognized faces into clusters (same person candidates);
             label names a whole cluster at once.
             search --text and find-similar rank photos by CLIP embedding similarity and
@@ -71,7 +77,7 @@ namespace PhotoAnalyzer
             if (args.Length == 0)
                 return Invalid("An album directory or command is required.");
             if (args[0] is "-h" or "--help")
-                return new ParseResult("help", null, false, null, new string[0], 0, DefaultMinScore, false, null, null, null, null, null, null, null, null);
+                return new ParseResult("help", null, false, null, new string[0], 0, DefaultMinScore, false, null, null, null, null, null, null, null, false, null);
 
             string verb;
             string[] rest;
@@ -104,6 +110,7 @@ namespace PhotoAnalyzer
             string? outPath = null;
             string? baseline = null;
             string? facesDir = null;
+            var json = false;
 
             for (var i = 0; i < rest.Length; i++)
             {
@@ -169,6 +176,11 @@ namespace PhotoAnalyzer
                         if (i + 1 >= rest.Length) return Invalid("--baseline requires a value.");
                         baseline = rest[++i];
                         break;
+                    case "--json":
+                        if (verb is not ("search" or "find-similar" or "enroll" or "review"))
+                            return Invalid("--json only applies to search, find-similar, enroll or review.");
+                        json = true;
+                        break;
                     case "--faces":
                         if (verb != "eval") return Invalid("--faces only applies to eval.");
                         if (i + 1 >= rest.Length) return Invalid("--faces requires a value.");
@@ -223,10 +235,10 @@ namespace PhotoAnalyzer
                     break;
             }
 
-            return new ParseResult(verb, album, sidecars, person, photos, reviewLimit, minScore, force, face, cluster, text, queries, outPath, baseline, facesDir, null);
+            return new ParseResult(verb, album, sidecars, person, photos, reviewLimit, minScore, force, face, cluster, text, queries, outPath, baseline, facesDir, json, null);
         }
 
         private static ParseResult Invalid(string error) =>
-            new ParseResult("", null, false, null, new string[0], 0, DefaultMinScore, false, null, null, null, null, null, null, null, error);
+            new ParseResult("", null, false, null, new string[0], 0, DefaultMinScore, false, null, null, null, null, null, null, null, false, error);
     }
 }
