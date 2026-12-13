@@ -7,8 +7,12 @@ using Xunit;
 
 public class ClipBpeTokenizerTests : IDisposable
 {
-    private static readonly string? Vocab = FindAsset("clip-vocab.json");
-    private static readonly string? Merges = FindAsset("clip-merges.txt");
+    // Fixture-first: committed copies under TestAssets so these tests always run
+    // (including CI without model downloads); the models/ dir is only a fallback.
+    private static readonly string Vocab = FindAsset("clip-vocab.json")
+        ?? throw new InvalidOperationException("missing test asset: TestAssets/clip-bpe/clip-vocab.json");
+    private static readonly string Merges = FindAsset("clip-merges.txt")
+        ?? throw new InvalidOperationException("missing test asset: TestAssets/clip-bpe/clip-merges.txt");
 
     // Reference ids captured from HF tokenizers against openai/clip-vit-base-patch16.
     [Theory]
@@ -21,8 +25,6 @@ public class ClipBpeTokenizerTests : IDisposable
     [InlineData("café ☕ photo", new[] { 15304, 26561, 1125 })]
     public void MatchesHfReferenceContentIds(string text, int[] expected)
     {
-        if (Vocab == null || Merges == null) return; // tokenizer assets not downloaded
-
         var tokenizer = new ClipBpeTokenizer(Vocab, Merges);
         var (ids, mask) = tokenizer.Encode(text);
 
@@ -34,8 +36,6 @@ public class ClipBpeTokenizerTests : IDisposable
     [Fact]
     public void WrapsInSpecialTokensWithMask()
     {
-        if (Vocab == null || Merges == null) return;
-
         var (ids, mask) = new ClipBpeTokenizer(Vocab, Merges).Encode("dog");
 
         Assert.Equal(ClipBpeTokenizer.ContextLength, ids.Length);
@@ -52,8 +52,6 @@ public class ClipBpeTokenizerTests : IDisposable
     [Fact]
     public void TruncatesLongQueriesToFitContext()
     {
-        if (Vocab == null || Merges == null) return;
-
         var (ids, mask) = new ClipBpeTokenizer(Vocab, Merges)
             .Encode(string.Concat(new string[30].Select(_ => "a photograph of a cat ")));
 
@@ -68,8 +66,11 @@ public class ClipBpeTokenizerTests : IDisposable
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         for (var depth = 0; depth < 8 && dir != null; depth++, dir = dir.Parent)
         {
-            var candidate = Path.Combine(dir.FullName, "models", fileName);
-            if (File.Exists(candidate)) return candidate;
+            foreach (var subdir in new[] { "TestAssets/clip-bpe", "models" })
+            {
+                var candidate = Path.Combine(dir.FullName, subdir, fileName);
+                if (File.Exists(candidate)) return candidate;
+            }
         }
         return null;
     }

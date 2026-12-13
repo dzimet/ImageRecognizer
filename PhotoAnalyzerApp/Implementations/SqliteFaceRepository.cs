@@ -53,6 +53,7 @@ namespace PhotoAnalyzer.Implementations
             command.ExecuteNonQuery();
 
             EnsureClusterColumn();
+            SqliteMigrations.Ensure(_connection, databasePath);
         }
 
         // Adds faces.cluster_id to pre-clustering databases.

@@ -165,4 +165,60 @@ public class CommandLineOptionsTests
         Assert.NotNull(CommandLineOptions.Parse(new[] { "label", "--person", "Bob", "--album", "/p", "--cluster", "x" }).Error);
         Assert.NotNull(CommandLineOptions.Parse(new[] { "label", "--person", "Bob", "--album", "/p", "--cluster", "0" }).Error);
     }
+
+    [Fact]
+    public void ParsesSearchTextWithLimit()
+    {
+        var result = CommandLineOptions.Parse(new[] { "search", "--text", "a beach at sunset", "--album", "/photos", "--limit", "5" });
+
+        Assert.Null(result.Error);
+        Assert.Equal("search", result.Verb);
+        Assert.Equal("a beach at sunset", result.Text);
+        Assert.Null(result.Person);
+        Assert.Equal("/photos", result.AlbumDirectory);
+        Assert.Equal(5, result.ReviewLimit);
+    }
+
+    [Fact]
+    public void SearchRejectsPersonAndTextTogether()
+    {
+        var result = CommandLineOptions.Parse(new[] { "search", "--person", "Bob", "--text", "cats", "--album", "/photos" });
+        Assert.NotNull(result.Error);
+    }
+
+    [Fact]
+    public void SearchRequiresPersonOrText()
+    {
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "search", "--album", "/photos" }).Error);
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "search", "--person", "Bob" }).Error);
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "search", "--text" }).Error);
+    }
+
+    [Fact]
+    public void TextOnlyAppliesToSearch()
+    {
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "analyze", "/photos", "--text", "cats" }).Error);
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "review", "--album", "/photos", "--text", "cats" }).Error);
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "find-similar", "/p/a.jpg", "--album", "/photos", "--text", "cats" }).Error);
+    }
+
+    [Fact]
+    public void ParsesFindSimilar()
+    {
+        var result = CommandLineOptions.Parse(new[] { "find-similar", "/p/a.jpg", "--album", "/photos", "--limit", "3" });
+
+        Assert.Null(result.Error);
+        Assert.Equal("find-similar", result.Verb);
+        Assert.Equal(new[] { "/p/a.jpg" }, result.PhotoPaths);
+        Assert.Equal("/photos", result.AlbumDirectory);
+        Assert.Equal(3, result.ReviewLimit);
+    }
+
+    [Fact]
+    public void FindSimilarRequiresExactlyOnePhoto()
+    {
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "find-similar", "--album", "/photos" }).Error);
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "find-similar", "/p/a.jpg", "/p/b.jpg", "--album", "/photos" }).Error);
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "find-similar", "/p/a.jpg" }).Error);
+    }
 }

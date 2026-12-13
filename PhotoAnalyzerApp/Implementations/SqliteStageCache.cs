@@ -39,6 +39,7 @@ namespace PhotoAnalyzer.Implementations
             }
 
             MigrateLegacyAnalysisCache();
+            SqliteMigrations.Ensure(_connection, databasePath);
         }
 
         // Folds the N2 single-stage analysis_cache rows into stage_results as scene

@@ -12,6 +12,9 @@ namespace PhotoAnalyzer.Implementations
     {
         public const string ParamsHash = "thr=0.5,nms=0.4";
 
+        // Cosine-similarity threshold for matching a face against an enrolled template.
+        public const double MatchThreshold = 0.45;
+
         private sealed record Entry(float X, float Y, float W, float H, float Score, float[] Landmarks, float[] Embedding);
 
         public static string Encode(IReadOnlyList<(FaceDetection Face, float[] Embedding)> faces)

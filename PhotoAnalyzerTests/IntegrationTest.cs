@@ -5,6 +5,7 @@ using SixLabors.ImageSharp.PixelFormats;
 public class IntegrationTest
 {
     [Fact]
+    [Trait("Category", "ModelAssets")]
     public void AnalyzerRuns()
     {
         var model = FindAsset("mobilenetv2-7.onnx");
@@ -32,6 +33,7 @@ public class IntegrationTest
     }
 
     [Fact]
+    [Trait("Category", "ModelAssets")]
     public void ClipEmbedderRuns()
     {
         var model = FindAsset("clip-vit-base-patch16-vision.onnx");
@@ -61,6 +63,7 @@ public class IntegrationTest
     }
 
     [Fact]
+    [Trait("Category", "ModelAssets")]
     public void ClipTextEmbedderRuns()
     {
         var model = FindAsset("clip-vit-base-patch16-text.onnx");

@@ -30,6 +30,8 @@ namespace PhotoAnalyzer.Implementations
                 );
                 """;
             command.ExecuteNonQuery();
+
+            SqliteMigrations.Ensure(_connection, databasePath);
         }
 
         public float[]? Get(string photoPath, string modelVersion, DateTime lastWriteUtc, long length)

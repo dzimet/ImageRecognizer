@@ -93,13 +93,14 @@ static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album, 
         return 1;
     }
 
-    var prunedCache = cache.Prune(images);
-    var prunedFaces = faceRepository?.PrunePhotos(images) ?? 0;
-    var prunedEmbeddings = clipStore?.Prune(images) ?? 0;
+    var keys = images.Select(PhotoKeys.Normalize).ToList();
+    var prunedCache = cache.Prune(keys);
+    var prunedFaces = faceRepository?.PrunePhotos(keys) ?? 0;
+    var prunedEmbeddings = clipStore?.Prune(keys) ?? 0;
     if (prunedCache > 0 || prunedFaces > 0 || prunedEmbeddings > 0)
         Console.Error.WriteLine($"pruned cached stage results for {prunedCache} deleted photo(s), {prunedFaces} photo(s) with faces, {prunedEmbeddings} embedding(s)");
 
-    const double faceThreshold = 0.45;
+    const double faceThreshold = FaceStageCodec.MatchThreshold;
     var sceneParams = options.MinScore.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
     var analyzed = 0;
     var facesRecomputed = 0;
@@ -108,10 +109,11 @@ static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album, 
     var failures = 0;
     foreach (var image in images)
     {
+        var key = PhotoKeys.Normalize(image);
         var info = new FileInfo(image);
 
         var sceneCached = options.Force ? null
-            : cache.Get(image, SqliteStageCache.SceneStage, LocalOnnxImageAnalyzer.ModelVersion, sceneParams, info.LastWriteTimeUtc, info.Length);
+            : cache.Get(key, SqliteStageCache.SceneStage, LocalOnnxImageAnalyzer.ModelVersion, sceneParams, info.LastWriteTimeUtc, info.Length);
 
         string description;
         if (sceneCached != null)
@@ -132,7 +134,7 @@ static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album, 
                 Console.Error.WriteLine($"{image}: analysis failed: {ex.Message}");
                 continue;
             }
-            cache.Store(image, SqliteStageCache.SceneStage, LocalOnnxImageAnalyzer.ModelVersion, sceneParams, info.LastWriteTimeUtc, info.Length, description);
+            cache.Store(key, SqliteStageCache.SceneStage, LocalOnnxImageAnalyzer.ModelVersion, sceneParams, info.LastWriteTimeUtc, info.Length, description);
         }
 
         var facesRan = false;
@@ -141,7 +143,7 @@ static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album, 
             try
             {
                 var facesJson = options.Force ? null
-                    : cache.Get(image, SqliteStageCache.FacesStage, SqliteFaceRepository.ModelVersion, FaceStageCodec.ParamsHash, info.LastWriteTimeUtc, info.Length);
+                    : cache.Get(key, SqliteStageCache.FacesStage, SqliteFaceRepository.ModelVersion, FaceStageCodec.ParamsHash, info.LastWriteTimeUtc, info.Length);
 
                 IReadOnlyList<(FaceDetection Face, float[] Embedding)> faces;
                 if (facesJson != null)
@@ -152,7 +154,7 @@ static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album, 
                 {
                     var detectedFaces = await faceAnalyzer.DetectAndEmbedAsync(image);
                     faces = detectedFaces.Select(f => (Face: f.Face, Embedding: f.Embedding)).ToList();
-                    cache.Store(image, SqliteStageCache.FacesStage, SqliteFaceRepository.ModelVersion, FaceStageCodec.ParamsHash, info.LastWriteTimeUtc, info.Length, FaceStageCodec.Encode(faces));
+                    cache.Store(key, SqliteStageCache.FacesStage, SqliteFaceRepository.ModelVersion, FaceStageCodec.ParamsHash, info.LastWriteTimeUtc, info.Length, FaceStageCodec.Encode(faces));
                     facesRan = true;
                     facesRecomputed++;
                 }
@@ -163,7 +165,7 @@ static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album, 
                     var match = faceRepository.Match(face.Embedding, faceThreshold);
                     detected.Add(new MatchedFace(face.Face, face.Embedding, match));
                 }
-                faceRepository.ReplacePhotoFaces(image, detected);
+                faceRepository.ReplacePhotoFaces(key, detected);
                 var names = detected.Select(m => m.Match?.Name).ToList();
                 var peopleLine = SimpleTemplateGenerator.GeneratePeopleLine(names);
                 if (peopleLine.Length > 0) description += " " + peopleLine;
@@ -179,10 +181,10 @@ static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album, 
         {
             try
             {
-                if (options.Force || clipStore.Get(image, ClipImageEmbedder.ModelVersion, info.LastWriteTimeUtc, info.Length) == null)
+                if (options.Force || clipStore.Get(key, ClipImageEmbedder.ModelVersion, info.LastWriteTimeUtc, info.Length) == null)
                 {
                     var embedding = await clipEmbedder.EmbedAsync(image);
-                    clipStore.Upsert(image, ClipImageEmbedder.ModelVersion, info.LastWriteTimeUtc, info.Length, embedding);
+                    clipStore.Upsert(key, ClipImageEmbedder.ModelVersion, info.LastWriteTimeUtc, info.Length, embedding);
                     clipRan = true;
                     clipComputed++;
                 }
@@ -241,7 +243,7 @@ static async Task<int> RunEnrollAsync(IServiceProvider provider, ParseResult opt
                 continue;
             }
 
-            faceRepository.Enroll(options.Person!, Path.GetFullPath(path), faces[faceIndex].Embedding);
+            faceRepository.Enroll(options.Person!, PhotoKeys.Normalize(path), faces[faceIndex].Embedding);
             enrolled++;
             Console.WriteLine($"enrolled {options.Person} from {path}{(options.Face != null ? $" (face {options.Face})" : "")}");
         }
@@ -315,8 +317,8 @@ static int RunFindSimilar(IServiceProvider provider, ParseResult options)
     var store = provider.GetRequiredService<IImageEmbeddings>();
     var all = store.GetAll(ClipImageEmbedder.ModelVersion);
 
-    var target = Path.GetFullPath(options.PhotoPaths[0]);
-    var query = all.FirstOrDefault(kv => Path.GetFullPath(kv.Key) == target).Value;
+    var target = PhotoKeys.Normalize(options.PhotoPaths[0]);
+    var query = all.TryGetValue(target, out var queryVector) ? queryVector : null;
     if (query == null)
     {
         Console.Error.WriteLine($"no embedding for {options.PhotoPaths[0]}; run analyze on the album first.");
@@ -324,7 +326,7 @@ static int RunFindSimilar(IServiceProvider provider, ParseResult options)
     }
 
     var ranked = all
-        .Where(kv => Path.GetFullPath(kv.Key) != target)
+        .Where(kv => kv.Key != target)
         .Select(kv => (kv.Key, Similarity: FaceMath.CosineSimilarity(query, kv.Value)))
         .OrderByDescending(kv => kv.Similarity)
         .Take(options.ReviewLimit)
@@ -339,7 +341,7 @@ static int RunFindSimilar(IServiceProvider provider, ParseResult options)
 static int RunReview(IServiceProvider provider, ParseResult options)
 {
     var faceRepository = provider.GetRequiredService<IFaceRepository>();
-    const double faceThreshold = 0.45;
+    const double faceThreshold = FaceStageCodec.MatchThreshold;
 
     try
     {
@@ -378,7 +380,7 @@ static int RunReview(IServiceProvider provider, ParseResult options)
 static int RunLabel(IServiceProvider provider, ParseResult options)
 {
     var faceRepository = provider.GetRequiredService<IFaceRepository>();
-    const double faceThreshold = 0.45;
+    const double faceThreshold = FaceStageCodec.MatchThreshold;
 
     faceRepository.Recluster(faceThreshold);
     var clusters = faceRepository.GetClusters();

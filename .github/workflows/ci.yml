@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Full model-backed run weekly (downloads ~1.4 GB of pinned, checksum-verified assets).
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Build + tests (no model assets)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Build
+        run: dotnet build -c Release --nologo
+      - name: Test
+        run: >
+          dotnet test PhotoAnalyzerTests/PhotoAnalyzerTests.csproj -c Release --nologo
+          --filter "Category!=ModelAssets"
+
+  full:
+    name: Full suite (downloaded, checksum-verified models)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Download models (scripts/get-model.sh verifies scripts/model-checksums.txt)
+        run: ./scripts/get-model.sh
+      - name: Test
+        run: dotnet test PhotoAnalyzerTests/PhotoAnalyzerTests.csproj -c Release --nologo
