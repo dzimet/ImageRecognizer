@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 using PhotoAnalyzer.Implementations;
 
 namespace PhotoAnalyzer
@@ -20,6 +21,8 @@ namespace PhotoAnalyzer
         string? BaselinePath,
         string? FacesDir,
         bool Json,
+        bool BlurAudit,
+        double BlurThreshold,
         int MaxHashDistance,
         DateTime? AfterUtc,
         DateTime? BeforeUtc,
@@ -43,6 +46,7 @@ namespace PhotoAnalyzer
               PhotoAnalyzerApp find-similar <photo> --album <dir> [--limit N]
               PhotoAnalyzerApp review  --album <dir> [--limit N]
               PhotoAnalyzerApp label   --person <name> --album <dir> --cluster N
+              PhotoAnalyzerApp audit   --album <dir> --blur [--threshold N] [--limit N]
               PhotoAnalyzerApp dedup   --album <dir> [--max-distance N]
               PhotoAnalyzerApp eval    --album <dir> [--faces <dir>] [--queries <file>]
                                        [--out <file>] [--baseline <file>]
@@ -77,7 +81,7 @@ namespace PhotoAnalyzer
             (exit 2 on >2pt regression). --faces enables the face-pair metric.
             """;
 
-        private static readonly string[] Verbs = { "analyze", "enroll", "search", "review", "label", "find-similar", "dedup", "eval" };
+        private static readonly string[] Verbs = { "analyze", "enroll", "search", "review", "label", "find-similar", "audit", "dedup", "eval" };
 
         public static bool TryParseDateFilter(string value, out DateTime utc, bool endOfDay = false)
         {
@@ -97,7 +101,7 @@ namespace PhotoAnalyzer
             if (args.Length == 0)
                 return Invalid("An album directory or command is required.");
             if (args[0] is "-h" or "--help")
-                return new ParseResult("help", null, false, null, new string[0], 0, DefaultMinScore, false, null, null, null, null, null, null, null, false, 0, null, null, null, null);
+                return new ParseResult("help", null, false, null, new string[0], 0, DefaultMinScore, false, null, null, null, null, null, null, null, false, false, 0.0, 0, null, null, null, null);
 
             string verb;
             string[] rest;
@@ -131,6 +135,8 @@ namespace PhotoAnalyzer
             string? baseline = null;
             string? facesDir = null;
             var json = false;
+            var blurAudit = false;
+            var blurThreshold = Sharpness.DefaultBlurThreshold;
             var maxHashDistance = PerceptualHash.DefaultMaxDistance;
             DateTime? afterUtc = null, beforeUtc = null;
             string? place = null;
@@ -200,14 +206,23 @@ namespace PhotoAnalyzer
                         baseline = rest[++i];
                         break;
                     case "--json":
-                        if (verb is not ("search" or "find-similar" or "enroll" or "review" or "dedup"))
-                            return Invalid("--json only applies to search, find-similar, enroll, review or dedup.");
+                        if (verb is not ("search" or "find-similar" or "enroll" or "review" or "audit" or "dedup"))
+                            return Invalid("--json only applies to search, find-similar, enroll, review, audit or dedup.");
                         json = true;
                         break;
                     case "--faces":
                         if (verb != "eval") return Invalid("--faces only applies to eval.");
                         if (i + 1 >= rest.Length) return Invalid("--faces requires a value.");
                         facesDir = rest[++i];
+                        break;
+                    case "--blur":
+                        if (verb != "audit") return Invalid("--blur only applies to audit.");
+                        blurAudit = true;
+                        break;
+                    case "--threshold":
+                        if (verb != "audit") return Invalid("--threshold only applies to audit.");
+                        if (i + 1 >= rest.Length || !double.TryParse(rest[++i], NumberStyles.Float, CultureInfo.InvariantCulture, out blurThreshold))
+                            return Invalid("--threshold requires a number.");
                         break;
                     case "--max-distance":
                         if (verb != "dedup") return Invalid("--max-distance only applies to dedup.");
@@ -275,6 +290,11 @@ namespace PhotoAnalyzer
                     if (album == null) return Invalid("label requires --album <dir>.");
                     if (cluster == null) return Invalid("label requires --cluster <id> (from review).");
                     break;
+                case "audit":
+                    if (album == null) return Invalid("audit requires --album <dir>.");
+                    if (!blurAudit) return Invalid("audit currently supports --blur only.");
+                    if (photos.Count > 0) return Invalid("audit takes no photo paths.");
+                    break;
                 case "dedup":
                     if (album == null) return Invalid("dedup requires --album <dir>.");
                     if (photos.Count > 0) return Invalid("dedup takes no photo paths.");
@@ -285,10 +305,10 @@ namespace PhotoAnalyzer
                     break;
             }
 
-            return new ParseResult(verb, album, sidecars, person, photos, reviewLimit, minScore, force, face, cluster, text, queries, outPath, baseline, facesDir, json, maxHashDistance, afterUtc, beforeUtc, place, null);
+            return new ParseResult(verb, album, sidecars, person, photos, reviewLimit, minScore, force, face, cluster, text, queries, outPath, baseline, facesDir, json, blurAudit, blurThreshold, maxHashDistance, afterUtc, beforeUtc, place, null);
         }
 
         private static ParseResult Invalid(string error) =>
-            new ParseResult("", null, false, null, new string[0], 0, DefaultMinScore, false, null, null, null, null, null, null, null, false, 0, null, null, null, error);
+            new ParseResult("", null, false, null, new string[0], 0, DefaultMinScore, false, null, null, null, null, null, null, null, false, false, 0.0, 0, null, null, null, error);
     }
 }

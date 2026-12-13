@@ -137,9 +137,9 @@ public class ExifMetadataTests : IDisposable
         var dbPath = Path.Combine(_dir, "meta.db");
         using var store = new SqlitePhotoMetadata(dbPath);
         var t = DateTime.UtcNow;
-        store.Upsert("/a.jpg", new PhotoExif(new DateTime(2019, 1, 1), 38.72, -9.14, "Canon", "R5"), t, 10);
+        store.Upsert("/a.jpg", new PhotoExif(new DateTime(2019, 1, 1), 38.72, -9.14, "Canon", "R5"), t, 10, 400.0);
         store.Upsert("/b.jpg", new PhotoExif(new DateTime(2022, 6, 1), 40.41, -3.70, null, null), t, 20);
-        store.Upsert("/c.jpg", null, t, 30);
+        store.Upsert("/c.jpg", null, t, 30, 200.0);
 
         Assert.True(store.IsCurrent("/a.jpg", t, 10));
         Assert.False(store.IsCurrent("/a.jpg", t, 11));
@@ -149,8 +149,11 @@ public class ExifMetadataTests : IDisposable
         var lisbon = GeoPlace.Resolve("Lisbon")!;
         Assert.Equal(new[] { "/a.jpg" }, store.Filter(null, null, lisbon).Select(r => r.PhotoPath));
 
-        Assert.Equal(1, store.Prune(new[] { "/a.jpg", "/b.jpg" }));
-        Assert.Equal(2, store.Count());
+        store.Upsert("/d.jpg", null, t, 40);
+        Assert.False(store.IsCurrent("/d.jpg", t, 40));
+
+        Assert.Equal(1, store.Prune(new[] { "/a.jpg", "/b.jpg", "/d.jpg" }));
+        Assert.Equal(3, store.Count());
     }
 
     [Fact]

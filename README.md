@@ -18,6 +18,14 @@ release archives.
     scripts/get-model.sh
     dotnet build PhotoAnalyzerApp -c Release
 
+## Blur / sharpness audit
+`analyze` records a Laplacian-variance sharpness score per photo (higher is
+sharper; sample albums typically median ~400-500). List the blurriest:
+
+    PhotoAnalyzerApp audit --album <dir> --blur [--threshold 120] [--limit N] [--json]
+
+Existing albums re-scan once after upgrading so scores get backfilled.
+
 ## Near-duplicate detection
 `dedup` groups visually similar photos using a perceptual hash (dHash) plus
 CLIP embeddings. The default thresholds suit burst/clone cleanup:

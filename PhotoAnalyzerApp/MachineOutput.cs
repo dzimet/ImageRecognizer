@@ -68,6 +68,16 @@ namespace PhotoAnalyzer
         int PhotoCount,
         IReadOnlyList<DedupGroupDto> Groups);
 
+    public sealed record AuditPhotoDto(string Path, double Sharpness);
+
+    public sealed record AuditPayload(
+        int Schema,
+        string Verb,
+        string Album,
+        double Threshold,
+        int Count,
+        IReadOnlyList<AuditPhotoDto> Photos);
+
     public static class MachineOutput
     {
         public const int Schema = 1;
@@ -88,6 +98,9 @@ namespace PhotoAnalyzer
             IEnumerable<(string Path, double Score)> results) =>
             new(Schema, "find-similar", album, photo, results.Count(),
                 results.Select(r => new ScoredPathDto(r.Path, Round(r.Score))).ToList());
+
+        public static AuditPayload Audit(string album, double threshold, IReadOnlyList<AuditPhotoDto> photos) =>
+            new(Schema, "audit", album, Math.Round(threshold, 1), photos.Count, photos);
 
         public static DedupPayload Dedup(string album, int maxHashDistance, double minClipSimilarity,
             IReadOnlyList<DedupGroupDto> groups, int photoCount) =>

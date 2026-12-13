@@ -47,6 +47,7 @@ return parsed.Verb switch
     "enroll" => await RunEnrollAsync(provider, parsed),
     "search" => await RunSearchAsync(provider, parsed),
     "find-similar" => RunFindSimilar(provider, parsed),
+    "audit" => RunAudit(provider, parsed),
     "dedup" => RunDedupe(provider, parsed),
     "review" => RunReview(provider, parsed),
     "label" => RunLabel(provider, parsed),
@@ -123,7 +124,16 @@ static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album, 
         {
             try
             {
-                photoMetadata.Upsert(key, ExifReader.Read(image), info.LastWriteTimeUtc, info.Length);
+                double? sharpness = null;
+                try
+                {
+                    sharpness = Sharpness.ScoreFile(image);
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"{image}: sharpness failed: {ex.Message}");
+                }
+                photoMetadata.Upsert(key, ExifReader.Read(image), info.LastWriteTimeUtc, info.Length, sharpness);
             }
             catch (Exception ex)
             {
@@ -425,6 +435,36 @@ static int RunFindSimilar(IServiceProvider provider, ParseResult options)
     foreach (var (path, similarity) in ranked)
         Console.WriteLine($"{similarity:F3}  {path}");
     Console.WriteLine($"Found {ranked.Count} photo(s) similar to {options.PhotoPaths[0]}.");
+    return 0;
+}
+
+static int RunAudit(IServiceProvider provider, ParseResult options)
+{
+    if (!options.BlurAudit) return 1;
+
+    var photoMetadata = provider.GetRequiredService<SqlitePhotoMetadata>();
+    var blurry = photoMetadata.BelowSharpness(options.BlurThreshold);
+    if (blurry.Count == 0)
+    {
+        Console.Error.WriteLine("no sharpness scores yet; run analyze on the album first.");
+        return 1;
+    }
+
+    if (options.ReviewLimit > 0 && blurry.Count > options.ReviewLimit)
+        blurry = new List<PhotoMetadataRow>(blurry.Take(options.ReviewLimit));
+
+    if (options.Json)
+    {
+        var dtos = blurry.Select(r => new AuditPhotoDto(r.PhotoPath, Math.Round(r.Sharpness!.Value, 1))).ToList();
+        Console.WriteLine(MachineOutput.ToJson(MachineOutput.Audit(
+            PhotoKeys.Normalize(options.AlbumDirectory!), options.BlurThreshold, dtos)));
+        return 0;
+    }
+
+    foreach (var row in blurry)
+        Console.WriteLine($"{row.Sharpness,9:F1}  {row.PhotoPath}");
+    Console.WriteLine($"Found {blurry.Count} photo(s) below sharpness {options.BlurThreshold:F0} " +
+                      $"(lower is blurrier; run analyze to refresh scores).");
     return 0;
 }
 
