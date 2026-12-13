@@ -18,6 +18,17 @@ release archives.
     scripts/get-model.sh
     dotnet build PhotoAnalyzerApp -c Release
 
+## Date & place search
+`analyze` extracts EXIF (taken-at, GPS, camera) into `<album>/faces.db`.
+`search` then filters any mode — `--person`, `--text`, or metadata-only:
+
+    PhotoAnalyzerApp search --album <dir> --after 2020-01-01 --before 2020-12-31
+    PhotoAnalyzerApp search --album <dir> --place "Lisbon, Portugal"
+    PhotoAnalyzerApp search --album <dir> --text "sunset" --after 2019-06-01
+
+`--place` matches photos whose GPS is within ~300 km of a town in the bundled
+offline gazetteer (`assets/places.csv`, ~180 cities; extend by editing the CSV).
+
 ## Machine-readable output
 `search`, `find-similar`, `enroll` and `review` accept `--json` for stable,
 versioned (`"Schema": 1`) JSON output suitable for scripting.

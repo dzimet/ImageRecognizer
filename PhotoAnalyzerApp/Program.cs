@@ -36,6 +36,7 @@ services.AddSingleton<IFaceRepository>(new SqliteFaceRepository(Path.Combine(alb
 services.AddSingleton<IStageCache>(new SqliteStageCache(Path.Combine(album, "faces.db")));
 services.AddSingleton<IImageEmbedder, ClipImageEmbedder>();
 services.AddSingleton<IImageEmbeddings>(new SqliteImageEmbeddings(Path.Combine(album, "faces.db")));
+services.AddSingleton(new SqlitePhotoMetadata(Path.Combine(album, "faces.db")));
 services.AddSingleton<IClipTextEmbedder, ClipTextEmbedder>();
 
 await using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
@@ -59,6 +60,8 @@ static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album, 
     var generator = provider.GetRequiredService<IDescriptionGenerator>();
     var ui = provider.GetRequiredService<IUserInterface>();
     var cache = provider.GetRequiredService<IStageCache>();
+
+    var photoMetadata = provider.GetRequiredService<SqlitePhotoMetadata>();
 
     IFaceAnalyzer? faceAnalyzer = null;
     IFaceRepository? faceRepository = null;
@@ -99,8 +102,9 @@ static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album, 
     var prunedCache = cache.Prune(keys);
     var prunedFaces = faceRepository?.PrunePhotos(keys) ?? 0;
     var prunedEmbeddings = clipStore?.Prune(keys) ?? 0;
+    var prunedMetadata = photoMetadata.Prune(keys);
     if (prunedCache > 0 || prunedFaces > 0 || prunedEmbeddings > 0)
-        Console.Error.WriteLine($"pruned cached stage results for {prunedCache} deleted photo(s), {prunedFaces} photo(s) with faces, {prunedEmbeddings} embedding(s)");
+        Console.Error.WriteLine($"pruned cached stage results for {prunedCache} deleted photo(s), {prunedFaces} photo(s) with faces, {prunedEmbeddings} embedding(s), {prunedMetadata} metadata row(s)");
 
     const double faceThreshold = FaceStageCodec.MatchThreshold;
     var sceneParams = options.MinScore.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
@@ -113,6 +117,18 @@ static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album, 
     {
         var key = PhotoKeys.Normalize(image);
         var info = new FileInfo(image);
+
+        if (options.Force || !photoMetadata.IsCurrent(key, info.LastWriteTimeUtc, info.Length))
+        {
+            try
+            {
+                photoMetadata.Upsert(key, ExifReader.Read(image), info.LastWriteTimeUtc, info.Length);
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"{image}: exif read failed: {ex.Message}");
+            }
+        }
 
         var sceneCached = options.Force ? null
             : cache.Get(key, SqliteStageCache.SceneStage, LocalOnnxImageAnalyzer.ModelVersion, sceneParams, info.LastWriteTimeUtc, info.Length);
@@ -272,8 +288,47 @@ static async Task<int> RunEnrollAsync(IServiceProvider provider, ParseResult opt
 
 static async Task<int> RunSearchAsync(IServiceProvider provider, ParseResult options)
 {
+    HashSet<string>? metadataFilter = null;
+    if (options.AfterUtc != null || options.BeforeUtc != null || options.Place != null)
+    {
+        var meta = provider.GetRequiredService<SqlitePhotoMetadata>();
+        GeoPlace.Place? place = null;
+        if (options.Place != null)
+        {
+            place = GeoPlace.Resolve(options.Place);
+            if (place == null)
+            {
+                Console.Error.WriteLine($"unknown place: {options.Place} (try 'City, Country'; see assets/places.csv)");
+                return 1;
+            }
+        }
+        metadataFilter = meta.Filter(options.AfterUtc, options.BeforeUtc, place)
+            .Select(r => r.PhotoPath).ToHashSet();
+        Console.Error.WriteLine($"date/place filter: {metadataFilter.Count} photo(s) matched");
+        if (options.Text == null && options.Person == null)
+        {
+            var rows = meta.Filter(options.AfterUtc, options.BeforeUtc, place)
+                .OrderByDescending(r => r.TakenAt ?? DateTime.MinValue)
+                .Take(options.ReviewLimit)
+                .ToList();
+            if (options.Json)
+            {
+                Console.WriteLine(MachineOutput.ToJson(MachineOutput.Search(
+                    PhotoKeys.Normalize(options.AlbumDirectory!),
+                    $"after:{options.AfterUtc?.ToString("yyyy-MM-dd") ?? "*"} before:{options.BeforeUtc?.ToString("yyyy-MM-dd") ?? "*"} place:{options.Place ?? "*"}",
+                    null, rows.Select(r => (r.PhotoPath, 1.0)))));
+                return 0;
+            }
+            foreach (var r in rows)
+                Console.WriteLine($"{r.TakenAt?.ToString("yyyy-MM-dd HH:mm") ?? "      -       "}  {r.PhotoPath}" +
+                    (r.CameraModel != null ? $"  [{r.CameraMake} {r.CameraModel}]".Replace("  ", " ") : ""));
+            Console.WriteLine($"Found {rows.Count} photo(s) matching the date/place filter.");
+            return 0;
+        }
+    }
+
     if (options.Text != null)
-        return await RunSearchTextAsync(provider, options);
+        return await RunSearchTextAsync(provider, options, metadataFilter);
 
     var faceRepository = provider.GetRequiredService<IFaceRepository>();
     if (!faceRepository.GetPeople().Contains(options.Person!))
@@ -284,6 +339,8 @@ static async Task<int> RunSearchAsync(IServiceProvider provider, ParseResult opt
     }
 
     var photos = faceRepository.FindPersonPhotos(options.Person!);
+    if (metadataFilter != null)
+        photos = photos.Where(p => metadataFilter.Contains(p.PhotoPath)).ToList();
     if (options.Json)
     {
         Console.WriteLine(MachineOutput.ToJson(MachineOutput.Search(
@@ -297,7 +354,7 @@ static async Task<int> RunSearchAsync(IServiceProvider provider, ParseResult opt
     return 0;
 }
 
-static async Task<int> RunSearchTextAsync(IServiceProvider provider, ParseResult options)
+static async Task<int> RunSearchTextAsync(IServiceProvider provider, ParseResult options, HashSet<string>? metadataFilter)
 {
     IClipTextEmbedder embedder;
     try
@@ -321,6 +378,7 @@ static async Task<int> RunSearchTextAsync(IServiceProvider provider, ParseResult
     var query = await embedder.EmbedTextAsync(options.Text!);
     var ranked = all
         .Select(kv => (kv.Key, Similarity: FaceMath.CosineSimilarity(query, kv.Value)))
+        .Where(kv => metadataFilter == null || metadataFilter.Contains(kv.Key))
         .OrderByDescending(kv => kv.Similarity)
         .Take(options.ReviewLimit)
         .ToList();

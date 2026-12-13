@@ -19,6 +19,9 @@ namespace PhotoAnalyzer
         string? BaselinePath,
         string? FacesDir,
         bool Json,
+        DateTime? AfterUtc,
+        DateTime? BeforeUtc,
+        string? Place,
         string? Error);
 
     public static class CommandLineOptions
@@ -32,8 +35,9 @@ namespace PhotoAnalyzer
               PhotoAnalyzerApp analyze <album-directory> [--sidecars] [--min-score N] [--force]
               PhotoAnalyzerApp enroll --person <name> --album <dir> [--face N] <photo>
               PhotoAnalyzerApp enroll --person <name> --album <dir> <photo...>
-              PhotoAnalyzerApp search --person <name> --album <dir>
-              PhotoAnalyzerApp search --text "<query>" --album <dir> [--limit N]
+              PhotoAnalyzerApp search --person <name> --album <dir> [--after D] [--before D] [--place P]
+              PhotoAnalyzerApp search --text "<query>" --album <dir> [--limit N] [--after D] [--before D] [--place P]
+              PhotoAnalyzerApp search --album <dir> --after D [--before D] [--place P]   (metadata-only)
               PhotoAnalyzerApp find-similar <photo> --album <dir> [--limit N]
               PhotoAnalyzerApp review  --album <dir> [--limit N]
               PhotoAnalyzerApp label   --person <name> --album <dir> --cluster N
@@ -72,12 +76,25 @@ namespace PhotoAnalyzer
 
         private static readonly string[] Verbs = { "analyze", "enroll", "search", "review", "label", "find-similar", "eval" };
 
+        public static bool TryParseDateFilter(string value, out DateTime utc, bool endOfDay = false)
+        {
+            utc = default;
+            if (!DateTime.TryParseExact(value.Trim(), new[] { "yyyy-MM-dd", "yyyy-MM" },
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.None, out var date))
+                return false;
+            if (endOfDay) date = date.Date.AddDays(1).AddTicks(-1);
+            else date = date.Date;
+            utc = DateTime.SpecifyKind(date, DateTimeKind.Utc);
+            return true;
+        }
+
         public static ParseResult Parse(string[] args)
         {
             if (args.Length == 0)
                 return Invalid("An album directory or command is required.");
             if (args[0] is "-h" or "--help")
-                return new ParseResult("help", null, false, null, new string[0], 0, DefaultMinScore, false, null, null, null, null, null, null, null, false, null);
+                return new ParseResult("help", null, false, null, new string[0], 0, DefaultMinScore, false, null, null, null, null, null, null, null, false, null, null, null, null);
 
             string verb;
             string[] rest;
@@ -111,6 +128,8 @@ namespace PhotoAnalyzer
             string? baseline = null;
             string? facesDir = null;
             var json = false;
+            DateTime? afterUtc = null, beforeUtc = null;
+            string? place = null;
 
             for (var i = 0; i < rest.Length; i++)
             {
@@ -186,6 +205,24 @@ namespace PhotoAnalyzer
                         if (i + 1 >= rest.Length) return Invalid("--faces requires a value.");
                         facesDir = rest[++i];
                         break;
+                    case "--after":
+                        if (verb != "search") return Invalid("--after only applies to search.");
+                        if (i + 1 >= rest.Length || !TryParseDateFilter(rest[++i], out var after))
+                            return Invalid("--after requires an ISO date (YYYY-MM-DD).");
+                        afterUtc = after;
+                        break;
+                    case "--before":
+                        if (verb != "search") return Invalid("--before only applies to search.");
+                        if (i + 1 >= rest.Length || !TryParseDateFilter(rest[++i], out var before, endOfDay: true))
+                            return Invalid("--before requires an ISO date (YYYY-MM-DD).");
+                        beforeUtc = before;
+                        break;
+                    case "--place":
+                        if (verb != "search") return Invalid("--place only applies to search.");
+                        if (i + 1 >= rest.Length || string.IsNullOrWhiteSpace(rest[++i]))
+                            return Invalid("--place requires a place name.");
+                        place = rest[i];
+                        break;
                     default:
                         if (arg.StartsWith('-')) return Invalid($"Unknown option: {arg}");
                         if (verb == "analyze")
@@ -212,8 +249,8 @@ namespace PhotoAnalyzer
                 case "search":
                     if (person != null && text != null)
                         return Invalid("search accepts either --person or --text, not both.");
-                    if (person == null && text == null)
-                        return Invalid("search requires --person <name> or --text \"query\".");
+                    if (person == null && text == null && afterUtc == null && beforeUtc == null && place == null)
+                        return Invalid("search requires --person <name>, --text \"query\", or a date/place filter.");
                     if (album == null) return Invalid("search requires --album <dir>.");
                     break;
                 case "review":
@@ -235,10 +272,10 @@ namespace PhotoAnalyzer
                     break;
             }
 
-            return new ParseResult(verb, album, sidecars, person, photos, reviewLimit, minScore, force, face, cluster, text, queries, outPath, baseline, facesDir, json, null);
+            return new ParseResult(verb, album, sidecars, person, photos, reviewLimit, minScore, force, face, cluster, text, queries, outPath, baseline, facesDir, json, afterUtc, beforeUtc, place, null);
         }
 
         private static ParseResult Invalid(string error) =>
-            new ParseResult("", null, false, null, new string[0], 0, DefaultMinScore, false, null, null, null, null, null, null, null, false, error);
+            new ParseResult("", null, false, null, new string[0], 0, DefaultMinScore, false, null, null, null, null, null, null, null, false, null, null, null, error);
     }
 }
