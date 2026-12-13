@@ -1,0 +1,100 @@
+{"expected": ["frs_103122.jpg"], "family": "title", "id": "T1", "query": "Elephant wood sculpture"}
+{"expected": ["frs_103174.jpg"], "family": "title", "id": "T2", "query": "Hit the Road - Long Distance Runner on the Road"}
+{"expected": ["frs_103176.jpg"], "family": "title", "id": "T3", "query": "Young Man at Sunset on the Beach"}
+{"expected": ["frs_10424.jpg"], "family": "title", "id": "T4", "query": "Animal bones"}
+{"expected": ["frs_10728.jpg"], "family": "title", "id": "T5", "query": "Sleeping Swan"}
+{"expected": ["frs_110217.jpg"], "family": "title", "id": "T6", "query": "Meditation - Mindfulness - Person Meditating at Sunset Over the"}
+{"expected": ["frs_113912.jpg"], "family": "title", "id": "T7", "query": "Butterfly on Flower"}
+{"expected": ["frs_11419.jpg"], "family": "title", "id": "T8", "query": "Empty Plate"}
+{"expected": ["frs_11420.jpg"], "family": "title", "id": "T9", "query": "Portion Control Plate"}
+{"expected": ["frs_114374.jpg"], "family": "title", "id": "T10", "query": "Parrot"}
+{"expected": ["frs_114870.jpg"], "family": "title", "id": "T11", "query": "Thai cockroach"}
+{"expected": ["frs_114897.jpg"], "family": "title", "id": "T12", "query": "Brown Dog on Wall"}
+{"expected": ["frs_115582.jpg"], "family": "title", "id": "T13", "query": "eagle hunting rabbit"}
+{"expected": ["frs_115784.jpg"], "family": "title", "id": "T14", "query": "Green Frog In Water Of Lily Pad"}
+{"expected": ["frs_115796.jpg"], "family": "title", "id": "T15", "query": "Green Frog On Pond Lily Pad Leaf"}
+{"expected": ["frs_115931.jpg"], "family": "title", "id": "T16", "query": "shark Silhouette"}
+{"expected": ["frs_115962.jpg"], "family": "title", "id": "T17", "query": "kudu Silhouette"}
+{"expected": ["frs_116027.jpg"], "family": "title", "id": "T18", "query": "horse tattoo"}
+{"expected": ["frs_116030.jpg"], "family": "title", "id": "T19", "query": "stretching man Silhouette"}
+{"expected": ["frs_116126.jpg"], "family": "title", "id": "T20", "query": "warrior Silhouette"}
+{"expected": ["frs_139836.jpg", "frs_141810.jpg", "frs_145433.jpg", "frs_145529.jpg"], "family": "keyword", "id": "K21", "query": "abdominal"}
+{"expected": ["frs_155284.jpg", "frs_155567.jpg"], "family": "keyword", "id": "K22", "query": "aquatic mammal"}
+{"expected": ["frs_144138.jpg", "frs_145500.jpg", "frs_21520.jpg", "frs_31906.jpg"], "family": "keyword", "id": "K23", "query": "bill"}
+{"expected": ["frs_115784.jpg", "frs_115796.jpg"], "family": "keyword", "id": "K24", "query": "bronze frog"}
+{"expected": ["frs_41623.jpg", "frs_74490.jpg"], "family": "keyword", "id": "K25", "query": "challenge"}
+{"expected": ["frs_141863.jpg", "frs_144138.jpg", "frs_145500.jpg"], "family": "keyword", "id": "K26", "query": "colors"}
+{"expected": ["frs_145263.jpg", "frs_145274.jpg", "frs_145812.jpg"], "family": "keyword", "id": "K27", "query": "crispr"}
+{"expected": ["frs_103122.jpg", "frs_145263.jpg", "frs_145274.jpg", "frs_145812.jpg"], "family": "keyword", "id": "K28", "query": "digital"}
+{"expected": ["frs_61867.jpg", "frs_74490.jpg"], "family": "keyword", "id": "K29", "query": "economy"}
+{"expected": ["frs_39140.jpg", "frs_40003.jpg", "frs_89439.jpg"], "family": "keyword", "id": "K30", "query": "faith"}
+{"expected": ["frs_144160.jpg", "frs_147895.jpg", "frs_16554.jpg", "frs_1864.jpg", "frs_18971.jpg", "frs_33061.jpg", "frs_39855.jpg", "frs_39864.jpg", "frs_39866.jpg", "frs_40343.jpg", "frs_40524.jpg", "frs_66018.jpg", "frs_83964.jpg"], "family": "keyword", "id": "K31", "query": "food"}
+{"expected": ["frs_138967.jpg", "frs_141863.jpg", "frs_155164.jpg", "frs_155171.jpg", "frs_155180.jpg", "frs_155186.jpg", "frs_47620.jpg", "frs_55872.jpg", "frs_56041.jpg", "frs_71503.jpg"], "family": "keyword", "id": "K32", "query": "golden"}
+{"expected": ["frs_144738.jpg", "frs_89439.jpg"], "family": "keyword", "id": "K33", "query": "heartbeat"}
+{"expected": ["frs_155321.jpg", "frs_155567.jpg", "frs_155711.jpg"], "family": "keyword", "id": "K34", "query": "iceland"}
+{"expected": ["frs_142866.jpg", "frs_9207.jpg"], "family": "keyword", "id": "K35", "query": "japan"}
+{"expected": ["frs_116027.jpg", "frs_155573.jpg", "frs_56005.jpg", "frs_56006.jpg", "frs_89439.jpg"], "family": "keyword", "id": "K36", "query": "line"}
+{"expected": ["frs_155293.jpg", "frs_155295.jpg"], "family": "keyword", "id": "K37", "query": "marmot"}
+{"expected": ["frs_26232.jpg", "frs_7657.jpg"], "family": "keyword", "id": "K38", "query": "monkeys"}
+{"expected": ["frs_144929.jpg", "frs_145651.jpg"], "family": "keyword", "id": "K39", "query": "notes"}
+{"expected": ["frs_32523.jpg", "frs_32702.jpg"], "family": "keyword", "id": "K40", "query": "parks"}
+{"expected": ["frs_145984.jpg", "frs_145987.jpg", "frs_148702.jpg", "frs_148703.jpg", "frs_148704.jpg", "frs_21520.jpg", "frs_21525.jpg", "frs_39135.jpg", "frs_39136.jpg", "frs_56041.jpg"], "family": "keyword", "id": "K41", "query": "plumage"}
+{"expected": ["frs_110217.jpg", "frs_137984.jpg", "frs_139769.jpg", "frs_146091.jpg", "frs_36676.jpg", "frs_36677.jpg", "frs_39508.jpg", "frs_39864.jpg"], "family": "keyword", "id": "K42", "query": "pure"}
+{"expected": ["frs_144738.jpg", "frs_56005.jpg", "frs_56006.jpg", "frs_61867.jpg"], "family": "keyword", "id": "K43", "query": "retro"}
+{"expected": ["frs_148203.jpg", "frs_27285.jpg"], "family": "keyword", "id": "K44", "query": "seashell"}
+{"expected": ["frs_37695.jpg", "frs_59730.jpg"], "family": "keyword", "id": "K45", "query": "slider"}
+{"expected": ["frs_155215.jpg", "frs_155220.jpg", "frs_155226.jpg"], "family": "keyword", "id": "K46", "query": "starfish"}
+{"expected": ["frs_116443.jpg", "frs_146342.jpg", "frs_148244.jpg", "frs_35588.jpg", "frs_83959.jpg", "frs_89440.jpg"], "family": "keyword", "id": "K47", "query": "surgical"}
+{"expected": ["frs_103176.jpg", "frs_61470.jpg"], "family": "keyword", "id": "K48", "query": "thoughts"}
+{"expected": ["frs_155164.jpg", "frs_155295.jpg", "frs_155300.jpg", "frs_155573.jpg", "frs_41623.jpg", "frs_56023.jpg"], "family": "keyword", "id": "K49", "query": "unity"}
+{"expected": ["frs_147868.jpg", "frs_149916.jpg"], "family": "keyword", "id": "K50", "query": "wheelchair"}
+{"expected": ["frs_103122.jpg", "frs_61470.jpg", "frs_89440.jpg"], "family": "combo", "id": "C51", "query": "anatomy body"}
+{"expected": ["frs_103122.jpg", "frs_144738.jpg"], "family": "combo", "id": "C52", "query": "anatomy classic"}
+{"expected": ["frs_103122.jpg", "frs_36347.jpg", "frs_36351.jpg", "frs_36354.jpg", "frs_36360.jpg", "frs_61470.jpg", "frs_89440.jpg"], "family": "combo", "id": "C53", "query": "anatomy head"}
+{"expected": ["frs_103122.jpg", "frs_144738.jpg", "frs_61470.jpg", "frs_89440.jpg"], "family": "combo", "id": "C54", "query": "anatomy human"}
+{"expected": ["frs_103122.jpg", "frs_144738.jpg", "frs_61470.jpg", "frs_89440.jpg"], "family": "combo", "id": "C55", "query": "anatomy illustration"}
+{"expected": ["frs_103122.jpg", "frs_36347.jpg", "frs_36351.jpg", "frs_36354.jpg", "frs_36360.jpg"], "family": "combo", "id": "C56", "query": "anatomy museum"}
+{"expected": ["frs_103122.jpg", "frs_36347.jpg", "frs_36351.jpg", "frs_36354.jpg", "frs_36360.jpg"], "family": "combo", "id": "C57", "query": "anatomy sculpture"}
+{"expected": ["frs_103122.jpg", "frs_89440.jpg"], "family": "combo", "id": "C58", "query": "anatomy white"}
+{"expected": ["frs_103122.jpg", "frs_28181.jpg"], "family": "combo", "id": "C59", "query": "ancient antique"}
+{"expected": ["frs_103122.jpg", "frs_28181.jpg", "frs_39140.jpg"], "family": "combo", "id": "C60", "query": "ancient architecture"}
+{"expected": ["frs_103122.jpg", "frs_39140.jpg"], "family": "combo", "id": "C61", "query": "ancient body"}
+{"expected": ["frs_103122.jpg", "frs_28181.jpg", "frs_39140.jpg"], "family": "combo", "id": "C62", "query": "ancient culture"}
+{"expected": ["frs_103122.jpg", "frs_39140.jpg"], "family": "combo", "id": "C63", "query": "ancient male"}
+{"expected": ["frs_103122.jpg", "frs_28181.jpg"], "family": "combo", "id": "C64", "query": "ancient marble"}
+{"expected": ["frs_103122.jpg", "frs_28181.jpg", "frs_39140.jpg"], "family": "combo", "id": "C65", "query": "ancient monument"}
+{"expected": ["frs_103122.jpg", "frs_28181.jpg", "frs_39140.jpg"], "family": "combo", "id": "C66", "query": "ancient sculpture"}
+{"expected": ["frs_103122.jpg", "frs_28181.jpg", "frs_39140.jpg"], "family": "combo", "id": "C67", "query": "ancient statue"}
+{"expected": ["frs_103122.jpg", "frs_28181.jpg", "frs_35537.jpg"], "family": "combo", "id": "C68", "query": "ancient stone"}
+{"expected": ["frs_103122.jpg", "frs_28181.jpg"], "family": "combo", "id": "C69", "query": "antique architecture"}
+{"expected": ["frs_103122.jpg", "frs_28181.jpg"], "family": "combo", "id": "C70", "query": "antique culture"}
+{"expected": ["frs_103122.jpg", "frs_28181.jpg"], "family": "combo", "id": "C71", "query": "antique marble"}
+{"expected": ["frs_103122.jpg", "frs_28181.jpg"], "family": "combo", "id": "C72", "query": "antique monument"}
+{"expected": ["frs_103122.jpg", "frs_28181.jpg"], "family": "combo", "id": "C73", "query": "antique sculpture"}
+{"expected": ["frs_103122.jpg", "frs_28181.jpg"], "family": "combo", "id": "C74", "query": "antique statue"}
+{"expected": ["frs_103122.jpg", "frs_28181.jpg"], "family": "combo", "id": "C75", "query": "antique stone"}
+{"expected": ["frs_103122.jpg", "frs_39140.jpg"], "family": "combo", "id": "C76", "query": "architecture body"}
+{"expected": ["frs_103122.jpg", "frs_28181.jpg", "frs_39140.jpg"], "family": "combo", "id": "C77", "query": "architecture culture"}
+{"expected": ["frs_103122.jpg", "frs_39140.jpg"], "family": "combo", "id": "C78", "query": "architecture male"}
+{"expected": ["frs_103122.jpg", "frs_28181.jpg"], "family": "combo", "id": "C79", "query": "architecture marble"}
+{"expected": ["frs_103122.jpg", "frs_28181.jpg", "frs_39140.jpg"], "family": "combo", "id": "C80", "query": "architecture monument"}
+{"expected": ["frs_61790.jpg"], "family": "rare", "id": "R81", "query": "2 man tent"}
+{"expected": ["frs_36730.jpg"], "family": "rare", "id": "R82", "query": "2 months old"}
+{"expected": ["frs_12329.jpg"], "family": "rare", "id": "R83", "query": "abdoment"}
+{"expected": ["frs_61091.jpg"], "family": "rare", "id": "R84", "query": "ability"}
+{"expected": ["frs_61091.jpg"], "family": "rare", "id": "R85", "query": "able"}
+{"expected": ["frs_144104.jpg"], "family": "rare", "id": "R86", "query": "abstract jellyfish"}
+{"expected": ["frs_61470.jpg"], "family": "rare", "id": "R87", "query": "abstraction"}
+{"expected": ["frs_39866.jpg"], "family": "rare", "id": "R88", "query": "abundance"}
+{"expected": ["frs_103122.jpg"], "family": "rare", "id": "R89", "query": "academic"}
+{"expected": ["frs_147101.jpg"], "family": "rare", "id": "R90", "query": "accessibility"}
+{"expected": ["frs_155310.jpg"], "family": "rare", "id": "R91", "query": "accipitriformes"}
+{"expected": ["frs_5652.jpg"], "family": "rare", "id": "R92", "query": "accomplishment"}
+{"expected": ["frs_56023.jpg"], "family": "rare", "id": "R93", "query": "accord"}
+{"expected": ["frs_56023.jpg"], "family": "rare", "id": "R94", "query": "accordance"}
+{"expected": ["frs_135903.jpg"], "family": "rare", "id": "R95", "query": "achieving"}
+{"expected": ["frs_181661.jpg"], "family": "rare", "id": "R96", "query": "acro"}
+{"expected": ["frs_8776.jpg"], "family": "rare", "id": "R97", "query": "acrobatics"}
+{"expected": ["frs_181661.jpg"], "family": "rare", "id": "R98", "query": "acroyoga"}
+{"expected": ["frs_39443.jpg"], "family": "rare", "id": "R99", "query": "actively"}
+{"expected": ["frs_38752.jpg"], "family": "rare", "id": "R100", "query": "activities"}

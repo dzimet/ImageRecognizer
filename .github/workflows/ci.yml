@@ -38,3 +38,18 @@ jobs:
         run: ./scripts/get-model.sh
       - name: Test
         run: dotnet test PhotoAnalyzerTests/PhotoAnalyzerTests.csproj -c Release --nologo
+      - name: Download test data (portraits + 400-photo sample album)
+        run: ./scripts/get-testdata.sh && python3 scripts/get_sample_dataset.py
+      - name: Analyze sample album
+        run: ./PhotoAnalyzerApp/bin/Release/net10.0/PhotoAnalyzerApp analyze testdata/sample
+      - name: Eval (frozen v1 suite, gated on eval/baselines.json)
+        run: >
+          ./PhotoAnalyzerApp/bin/Release/net10.0/PhotoAnalyzerApp eval
+          --album testdata/sample --faces testdata/faces
+          --baseline eval/baselines.json --out eval/metrics-latest.json
+      - name: Upload metrics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-metrics
+          path: eval/metrics-latest.json

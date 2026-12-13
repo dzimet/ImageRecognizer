@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using PhotoAnalyzer;
+using PhotoAnalyzer.Eval;
 using PhotoAnalyzer.Implementations;
 using PhotoAnalyzer.Interfaces;
 using PhotoAnalyzer.Models;
@@ -47,6 +48,7 @@ return parsed.Verb switch
     "find-similar" => RunFindSimilar(provider, parsed),
     "review" => RunReview(provider, parsed),
     "label" => RunLabel(provider, parsed),
+    "eval" => await RunEvalAsync(provider, album, parsed),
     _ => 1,
 };
 
@@ -405,5 +407,158 @@ static int RunLabel(IServiceProvider provider, ParseResult options)
     var affected = faceRepository.RematchUnmatched(faceThreshold);
     Console.WriteLine($"labeled cluster {cluster.Id} as {options.Person} ({cluster.Faces.Count} face(s), {affected.Count} photo(s) affected).");
     Console.WriteLine("Run analyze to refresh descriptions for the affected photos.");
+    return 0;
+}
+
+static async Task<int> RunEvalAsync(IServiceProvider provider, string album, ParseResult options)
+{
+    var queriesPath = options.QueriesPath ?? Path.Combine("eval", "queries-v1.jsonl");
+    if (!File.Exists(queriesPath))
+    {
+        Console.Error.WriteLine($"query file not found: {queriesPath}");
+        return 2;
+    }
+    var queries = EvalProtocol.LoadQueries(queriesPath);
+
+    var vectors = provider.GetRequiredService<IImageEmbeddings>().GetAll(ClipImageEmbedder.ModelVersion);
+    if (vectors.Count == 0)
+    {
+        Console.Error.WriteLine("no CLIP embeddings in the album DB — run analyze first");
+        return 2;
+    }
+
+    var textEmbedder = provider.GetRequiredService<IClipTextEmbedder>();
+    var recallPerFamily = new Dictionary<string, List<double>>();
+    var allRecall = new List<double>();
+    foreach (var query in queries)
+    {
+        var queryVector = await textEmbedder.EmbedTextAsync(query.Query);
+        var ranked = vectors
+            .Select(kv => (File: Path.GetFileName(kv.Key), Score: FaceMath.CosineSimilarity(queryVector, kv.Value)))
+            .OrderByDescending(x => x.Score)
+            .Select(x => x.File)
+            .ToList();
+        var recall = EvalProtocol.RecallAt10(query.ExpectedFiles, ranked);
+        allRecall.Add(recall);
+        if (!recallPerFamily.TryGetValue(query.Family, out var family))
+            recallPerFamily[query.Family] = family = new List<double>();
+        family.Add(recall);
+    }
+    var textRecall = new TextRecallMetrics(
+        allRecall.Average(),
+        recallPerFamily.ToDictionary(kv => kv.Key, kv => kv.Value.Average()),
+        queries.Count);
+
+    TagMatchMetrics? tagMatch = null;
+    var metadataPath = Path.Combine(album, "metadata.jsonl");
+    if (File.Exists(metadataPath))
+    {
+        var aliasPath = Path.Combine("eval", "tag-aliases-v1.txt");
+        var aliases = EvalProtocol.LoadAliasMap(aliasPath);
+        var analyzer = provider.GetRequiredService<IImageAnalyzer>();
+        var perPhoto = new List<(IReadOnlyList<string> Gold, IReadOnlyList<string> Predicted)>();
+        foreach (var line in File.ReadLines(metadataPath))
+        {
+            if (line.Trim().Length == 0) continue;
+            using var doc = System.Text.Json.JsonDocument.Parse(line);
+            var file = doc.RootElement.GetProperty("file").GetString()!;
+            var imagePath = Path.Combine(album, file);
+            if (!File.Exists(imagePath)) continue;
+            var result = TagFilter.ApplyScoreFloor(await analyzer.AnalyzeAsync(imagePath), CommandLineOptions.DefaultMinScore);
+            var gold = doc.RootElement.GetProperty("keywords").GetString()!
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Where(k => k.Length >= 2)
+                .ToList();
+            if (gold.Count == 0) continue;
+            perPhoto.Add((gold, result.Tags.Select(t => t.Name).ToList()));
+        }
+        if (perPhoto.Count > 0) tagMatch = EvalProtocol.EvaluateTagMatches(perPhoto, aliases);
+    }
+    else
+    {
+        Console.Error.WriteLine($"no metadata.jsonl in {album} — skipping tag micro-F1");
+    }
+
+    FacePairMetrics? facePairs = null;
+    if (options.FacesDir != null)
+    {
+        var pairsPath = Path.Combine("eval", "face-pairs-v1.txt");
+        if (!File.Exists(pairsPath))
+        {
+            Console.Error.WriteLine($"face pair file not found: {pairsPath}");
+            return 2;
+        }
+        var pairs = EvalProtocol.LoadFacePairs(pairsPath);
+        var faceAnalyzer = provider.GetRequiredService<IFaceAnalyzer>();
+        var topFaces = new Dictionary<string, float[]>(StringComparer.Ordinal);
+        foreach (var photo in pairs.SelectMany(p => new[] { p.PhotoA, p.PhotoB }).Distinct())
+        {
+            try
+            {
+                var faces = await faceAnalyzer.DetectAndEmbedAsync(Path.Combine(options.FacesDir, photo));
+                var top = faces.OrderByDescending(f => (double)f.Face.Width * f.Face.Height).FirstOrDefault();
+                if (top != null) topFaces[photo] = top.Embedding;
+                else Console.Error.WriteLine($"{photo}: no face detected");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"{photo}: face pipeline failed: {ex.Message}");
+            }
+        }
+        var scored = pairs
+            .Where(p => topFaces.ContainsKey(p.PhotoA) && topFaces.ContainsKey(p.PhotoB))
+            .Select(p => (p.Same, FaceMath.CosineSimilarity(topFaces[p.PhotoA], topFaces[p.PhotoB])))
+            .ToList();
+        if (scored.Count < pairs.Count)
+            Console.Error.WriteLine($"skipped {pairs.Count - scored.Count} face pair(s) with missing faces");
+        if (scored.Count > 0)
+            facePairs = EvalProtocol.PairF1(scored, FaceStageCodec.MatchThreshold);
+    }
+
+    var metrics = new EvalMetrics(
+        EvalProtocol.MetricsSchema,
+        DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'"),
+        album,
+        textRecall,
+        tagMatch,
+        facePairs,
+        new Dictionary<string, string>
+        {
+            ["mobilenet"] = LocalOnnxImageAnalyzer.ModelVersion,
+            ["faces"] = SqliteFaceRepository.ModelVersion,
+            ["clip"] = ClipImageEmbedder.ModelVersion,
+        });
+
+    Console.WriteLine($"eval: {queries.Count} queries over {vectors.Count} embedding(s)");
+    Console.WriteLine($"text recall@10: {textRecall.Overall:F3}  ({string.Join(", ", textRecall.ByFamily.Select(f => $"{f.Key} {f.Value:F3}"))})");
+    if (tagMatch != null)
+        Console.WriteLine($"tag hit rate: {tagMatch.HitRate:F3}  (precision {tagMatch.Precision:F3} over {tagMatch.Photos} photos)");
+    if (facePairs != null)
+        Console.WriteLine($"face pair F1: {facePairs.F1:F3}  (P {facePairs.Precision:F3} R {facePairs.Recall:F3}, {facePairs.Pairs} pairs @ {facePairs.Threshold})");
+
+    if (options.OutPath != null)
+    {
+        var directory = Path.GetDirectoryName(Path.GetFullPath(options.OutPath));
+        if (directory != null) Directory.CreateDirectory(directory);
+        File.WriteAllText(options.OutPath, EvalProtocol.SerializeMetrics(metrics));
+        Console.WriteLine($"wrote {options.OutPath}");
+    }
+
+    if (options.BaselinePath != null)
+    {
+        if (!File.Exists(options.BaselinePath))
+        {
+            Console.Error.WriteLine($"baseline file not found: {options.BaselinePath}");
+            return 2;
+        }
+        var failures = EvalProtocol.CheckRegression(metrics, EvalProtocol.LoadMetrics(options.BaselinePath));
+        if (failures.Count > 0)
+        {
+            foreach (var failure in failures) Console.Error.WriteLine($"REGRESSION: {failure}");
+            return 2;
+        }
+        Console.WriteLine($"baseline check passed ({options.BaselinePath})");
+    }
+
     return 0;
 }

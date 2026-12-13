@@ -1,0 +1,11 @@
+# Frozen face-pair ground truth (v1) for the eval verb.
+# Format: same|diff <photo-a> <photo-b>, paths relative to the --faces directory
+# (scripts/get-testdata.sh downloads these public-domain portraits into testdata/faces/).
+# Protocol: each photo contributes its largest detected face (by box area); a pair is
+# predicted "same" when cosine >= FaceStageCodec.MatchThreshold.
+same	linus_a.jpg	linus_b.jpg
+same	linus_a.jpg	linus_crowd.jpg
+same	linus_b.jpg	linus_crowd.jpg
+diff	linus_a.jpg	hopper.jpg
+diff	linus_b.jpg	hopper.jpg
+diff	linus_crowd.jpg	hopper.jpg

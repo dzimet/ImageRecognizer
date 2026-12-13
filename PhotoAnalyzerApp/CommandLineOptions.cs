@@ -14,6 +14,10 @@ namespace PhotoAnalyzer
         int? Face,
         long? Cluster,
         string? Text,
+        string? QueriesPath,
+        string? OutPath,
+        string? BaselinePath,
+        string? FacesDir,
         string? Error);
 
     public static class CommandLineOptions
@@ -30,8 +34,10 @@ namespace PhotoAnalyzer
               PhotoAnalyzerApp search --person <name> --album <dir>
               PhotoAnalyzerApp search --text "<query>" --album <dir> [--limit N]
               PhotoAnalyzerApp find-similar <photo> --album <dir> [--limit N]
-              PhotoAnalyzerApp review --album <dir> [--limit N]
-              PhotoAnalyzerApp label --person <name> --album <dir> --cluster N
+              PhotoAnalyzerApp review  --album <dir> [--limit N]
+              PhotoAnalyzerApp label   --person <name> --album <dir> --cluster N
+              PhotoAnalyzerApp eval    --album <dir> [--faces <dir>] [--queries <file>]
+                                       [--out <file>] [--baseline <file>]
 
             A bare <album-directory> is equivalent to: analyze <album-directory>
 
@@ -52,16 +58,20 @@ namespace PhotoAnalyzer
             label names a whole cluster at once.
             search --text and find-similar rank photos by CLIP embedding similarity and
             need the CLIP model (scripts/get-model.sh); --limit caps the result count.
+            eval runs the frozen evaluation suite (eval/queries-v1.jsonl, tag aliases,
+            face pairs) over an analyzed album and prints tag hit rate, text recall@10
+            and face pair F1; --out writes metrics.json, --baseline compares against it
+            (exit 2 on >2pt regression). --faces enables the face-pair metric.
             """;
 
-        private static readonly string[] Verbs = { "analyze", "enroll", "search", "review", "label", "find-similar" };
+        private static readonly string[] Verbs = { "analyze", "enroll", "search", "review", "label", "find-similar", "eval" };
 
         public static ParseResult Parse(string[] args)
         {
             if (args.Length == 0)
                 return Invalid("An album directory or command is required.");
             if (args[0] is "-h" or "--help")
-                return new ParseResult("help", null, false, null, new string[0], 0, DefaultMinScore, false, null, null, null, null);
+                return new ParseResult("help", null, false, null, new string[0], 0, DefaultMinScore, false, null, null, null, null, null, null, null, null);
 
             string verb;
             string[] rest;
@@ -90,6 +100,10 @@ namespace PhotoAnalyzer
             int? face = null;
             long? cluster = null;
             string? text = null;
+            string? queries = null;
+            string? outPath = null;
+            string? baseline = null;
+            string? facesDir = null;
 
             for (var i = 0; i < rest.Length; i++)
             {
@@ -140,6 +154,26 @@ namespace PhotoAnalyzer
                         if (i + 1 >= rest.Length || !int.TryParse(rest[++i], out reviewLimit) || reviewLimit <= 0)
                             return Invalid("--limit requires a positive integer.");
                         break;
+                    case "--queries":
+                        if (verb != "eval") return Invalid("--queries only applies to eval.");
+                        if (i + 1 >= rest.Length) return Invalid("--queries requires a value.");
+                        queries = rest[++i];
+                        break;
+                    case "--out":
+                        if (verb != "eval") return Invalid("--out only applies to eval.");
+                        if (i + 1 >= rest.Length) return Invalid("--out requires a value.");
+                        outPath = rest[++i];
+                        break;
+                    case "--baseline":
+                        if (verb != "eval") return Invalid("--baseline only applies to eval.");
+                        if (i + 1 >= rest.Length) return Invalid("--baseline requires a value.");
+                        baseline = rest[++i];
+                        break;
+                    case "--faces":
+                        if (verb != "eval") return Invalid("--faces only applies to eval.");
+                        if (i + 1 >= rest.Length) return Invalid("--faces requires a value.");
+                        facesDir = rest[++i];
+                        break;
                     default:
                         if (arg.StartsWith('-')) return Invalid($"Unknown option: {arg}");
                         if (verb == "analyze")
@@ -183,12 +217,16 @@ namespace PhotoAnalyzer
                     if (album == null) return Invalid("label requires --album <dir>.");
                     if (cluster == null) return Invalid("label requires --cluster <id> (from review).");
                     break;
+                case "eval":
+                    if (album == null) return Invalid("eval requires --album <dir>.");
+                    if (photos.Count > 0) return Invalid("eval takes no photo paths.");
+                    break;
             }
 
-            return new ParseResult(verb, album, sidecars, person, photos, reviewLimit, minScore, force, face, cluster, text, null);
+            return new ParseResult(verb, album, sidecars, person, photos, reviewLimit, minScore, force, face, cluster, text, queries, outPath, baseline, facesDir, null);
         }
 
         private static ParseResult Invalid(string error) =>
-            new ParseResult("", null, false, null, new string[0], 0, DefaultMinScore, false, null, null, null, error);
+            new ParseResult("", null, false, null, new string[0], 0, DefaultMinScore, false, null, null, null, null, null, null, null, error);
     }
 }
