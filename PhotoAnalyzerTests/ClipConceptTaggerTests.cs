@@ -1,0 +1,93 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using PhotoAnalyzer;
+using PhotoAnalyzer.Implementations;
+using PhotoAnalyzer.Interfaces;
+
+public class ClipConceptTaggerTests
+{
+    private sealed class StubTextEmbedder : IClipTextEmbedder
+    {
+        public Task<float[]> EmbedTextAsync(string text)
+        {
+            var vec = new float[32];
+            var dimension = Math.Abs(text.GetHashCode(StringComparison.Ordinal)) % 32;
+            vec[dimension] = 1f;
+            return Task.FromResult(vec);
+        }
+
+        public void Dispose() { }
+    }
+
+    private static async Task<(ClipConceptTagger Tagger, Dictionary<string, float[]> Vectors)> BuildTagger(params string[] concepts)
+    {
+        var embedder = new StubTextEmbedder();
+        var tagger = new ClipConceptTagger(embedder);
+        await tagger.PrepareAsync(null, concepts);
+        var vectors = new Dictionary<string, float[]>();
+        foreach (var concept in concepts)
+            vectors[concept] = embedder.EmbedTextAsync(ClipConceptTagger.PromptTemplates[0]
+                .Replace("{0}", concept)).Result;
+        return (tagger, vectors);
+    }
+
+    [Fact]
+    public async Task ClassifiesImageTowardItsMatchingConcept()
+    {
+        var (tagger, vectors) = await BuildTagger("cat", "dog", "mountain");
+
+        var tags = tagger.Classify(vectors["cat"], topK: 2, threshold: 0.5);
+
+        Assert.Contains("cat", tags.Select(t => t.Name));
+        Assert.DoesNotContain("dog", tags.Select(t => t.Name));
+    }
+
+    [Fact]
+    public async Task BelowThresholdProducesNoTags()
+    {
+        var (tagger, vectors) = await BuildTagger("cat", "dog");
+
+        var tags = tagger.Classify(vectors["cat"], topK: 5, threshold: 1.5);
+
+        Assert.Empty(tags);
+    }
+
+    [Fact]
+    public async Task TopKLimitsTagCount()
+    {
+        var (tagger, vectors) = await BuildTagger("cat");
+
+        var tags = tagger.Classify(vectors["cat"], topK: 0, threshold: 0.5);
+
+        Assert.Empty(tags);
+    }
+
+    [Fact]
+    public void VocabularyLoadsFromAssets()
+    {
+        var vocab = ClipConceptTagger.LoadVocabulary();
+
+        Assert.True(vocab.Count >= 4000, $"expected ~4k concepts, got {vocab.Count}");
+        Assert.Equal(vocab.Count, vocab.Distinct(StringComparer.Ordinal).Count());
+        Assert.Contains("animal", vocab);
+    }
+
+    [Fact]
+    public void FloatByteRoundtripPreservesValues()
+    {
+        var original = new float[] { 1.5f, -2.25f, 0f, 3.75e-4f };
+
+        var restored = FaceMath.FloatsFromBytes(FaceMath.BytesFromFloats(original));
+
+        Assert.Equal(original, restored);
+    }
+
+    [Fact]
+    public void ConceptsFlagOnlyAppliesToEval()
+    {
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "analyze", "/a", "--concepts" }).Error);
+        Assert.Null(CommandLineOptions.Parse(new[] { "eval", "--album", "/a", "--concepts" }).Error);
+    }
+}

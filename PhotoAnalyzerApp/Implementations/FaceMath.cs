@@ -20,6 +20,20 @@ namespace PhotoAnalyzer.Implementations
             return dot / Math.Sqrt(normA * normB);
         }
 
+        public static byte[] BytesFromFloats(float[] vector)
+        {
+            var bytes = new byte[vector.Length * 4];
+            Buffer.BlockCopy(vector, 0, bytes, 0, bytes.Length);
+            return bytes;
+        }
+
+        public static float[] FloatsFromBytes(byte[] bytes)
+        {
+            var floats = new float[bytes.Length / 4];
+            Buffer.BlockCopy(bytes, 0, floats, 0, bytes.Length);
+            return floats;
+        }
+
         public static float[] L2Normalize(float[] vector)
         {
             double norm = 0;

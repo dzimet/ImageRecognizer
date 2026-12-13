@@ -717,6 +717,55 @@ static async Task<int> RunEvalAsync(IServiceProvider provider, string album, Par
         Console.Error.WriteLine($"no metadata.jsonl in {album} — skipping tag micro-F1");
     }
 
+    TagMatchMetrics? conceptTagMatch = null;
+    if (options.ConceptTags && File.Exists(metadataPath))
+    {
+        var clipVectors = provider.GetRequiredService<IImageEmbeddings>().GetAll(ClipImageEmbedder.ModelVersion);
+        if (clipVectors.Count == 0)
+        {
+            Console.Error.WriteLine("no CLIP embeddings; run analyze before eval --concepts.");
+        }
+        else
+        {
+            try
+            {
+                var conceptTextEmbedder = provider.GetRequiredService<IClipTextEmbedder>();
+                using var tagger = new ClipConceptTagger(conceptTextEmbedder, Path.Combine(album, "faces.db"));
+                Console.Error.WriteLine($"building concept vocabulary embeddings (one-time, {ClipConceptTagger.LoadVocabulary().Count} concepts)...");
+                await tagger.PrepareAsync(new Progress<string>(msg => Console.Error.WriteLine(msg)));
+                var perConceptPhoto = new List<(IReadOnlyList<string> Gold, IReadOnlyList<string> Predicted)>();
+                var seenConcepts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var line in File.ReadLines(metadataPath))
+                {
+                    if (line.Trim().Length == 0) continue;
+                    using var doc = System.Text.Json.JsonDocument.Parse(line);
+                    var file = doc.RootElement.GetProperty("file").GetString()!;
+                    var key = PhotoKeys.Normalize(Path.Combine(album, file));
+                    if (!clipVectors.TryGetValue(key, out var vec)) continue;
+                    var gold = doc.RootElement.GetProperty("keywords").GetString()!
+                        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                        .Where(k => k.Length >= 2)
+                        .ToList();
+                    if (gold.Count == 0) continue;
+                    var predicted = tagger.Classify(vec);
+                    foreach (var t in predicted) seenConcepts.Add(t.Name);
+                    perConceptPhoto.Add((gold, predicted.Select(t => t.Name).ToList()));
+                }
+                if (perConceptPhoto.Count > 0)
+                {
+                    var aliasPath2 = Path.Combine("eval", "tag-aliases-v1.txt");
+                    var aliases2 = EvalProtocol.LoadAliasMap(aliasPath2);
+                    conceptTagMatch = EvalProtocol.EvaluateTagMatches(perConceptPhoto, aliases2);
+                    Console.Error.WriteLine($"concept coverage: {seenConcepts.Count} distinct tags fired over {perConceptPhoto.Count} photos");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"concept classifier failed: {ex.Message}");
+            }
+        }
+    }
+
     FacePairMetrics? facePairs = null;
     if (options.FacesDir != null)
     {
@@ -772,12 +821,16 @@ static async Task<int> RunEvalAsync(IServiceProvider provider, string album, Par
             ["mobilenet"] = LocalOnnxImageAnalyzer.ModelVersion,
             ["faces"] = SqliteFaceRepository.ModelVersion,
             ["clip"] = ClipImageEmbedder.ModelVersion,
-        });
+            ["concepts"] = "concepts-v1",
+        },
+        conceptTagMatch);
 
     Console.WriteLine($"eval: {queries.Count} queries over {vectors.Count} embedding(s)");
     Console.WriteLine($"text recall@10: {textRecall.Overall:F3}  ({string.Join(", ", textRecall.ByFamily.Select(f => $"{f.Key} {f.Value:F3}"))})");
     if (tagMatch != null)
         Console.WriteLine($"tag hit rate: {tagMatch.HitRate:F3}  (precision {tagMatch.Precision:F3} over {tagMatch.Photos} photos)");
+    if (conceptTagMatch != null)
+        Console.WriteLine($"concept tag hit rate: {conceptTagMatch.HitRate:F3}  (precision {conceptTagMatch.Precision:F3} over {conceptTagMatch.Photos} photos)");
     if (facePairs != null)
         Console.WriteLine($"face pair F1: {facePairs.F1:F3}  (P {facePairs.Precision:F3} R {facePairs.Recall:F3}, {facePairs.Pairs} pairs @ {facePairs.Threshold})");
 

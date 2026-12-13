@@ -26,7 +26,8 @@ namespace PhotoAnalyzer.Eval
         TextRecallMetrics? TextRecall,
         TagMatchMetrics? TagMatch,
         FacePairMetrics? FacePairs,
-        IReadOnlyDictionary<string, string> Models);
+        IReadOnlyDictionary<string, string> Models,
+        TagMatchMetrics? ConceptTagMatch = null);
 
     public static class EvalProtocol
     {

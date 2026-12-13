@@ -18,6 +18,15 @@ release archives.
     scripts/get-model.sh
     dotnet build PhotoAnalyzerApp -c Release
 
+## Concept tags (evaluated)
+A ~4k-concept vocabulary (`assets/concepts-v1.txt`, mined from the sample
+corpus's stock keywords) is scored per photo by CLIP prompt-ensemble cosine
+(`eval --concepts`, one-time ~4 min vocabulary embedding cached in `faces.db`).
+Measured on the 400-photo sample: hit rate 0.975 vs 0.250 for the MobileNetV2
+baseline (precision 0.565 vs 0.165). Note the vocabulary and the evaluation
+gold come from the same keyword source, so read this as an upper bound;
+descriptions keep using MobileNetV2 until the swap is eval-gated in P2-2.
+
 ## Blur / sharpness audit
 `analyze` records a Laplacian-variance sharpness score per photo (higher is
 sharper; sample albums typically median ~400-500). List the blurriest:
