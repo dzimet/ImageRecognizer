@@ -13,6 +13,7 @@ namespace PhotoAnalyzer
         bool Force,
         int? Face,
         long? Cluster,
+        string? Text,
         string? Error);
 
     public static class CommandLineOptions
@@ -27,6 +28,8 @@ namespace PhotoAnalyzer
               PhotoAnalyzerApp enroll --person <name> --album <dir> [--face N] <photo>
               PhotoAnalyzerApp enroll --person <name> --album <dir> <photo...>
               PhotoAnalyzerApp search --person <name> --album <dir>
+              PhotoAnalyzerApp search --text "<query>" --album <dir> [--limit N]
+              PhotoAnalyzerApp find-similar <photo> --album <dir> [--limit N]
               PhotoAnalyzerApp review --album <dir> [--limit N]
               PhotoAnalyzerApp label --person <name> --album <dir> --cluster N
 
@@ -47,16 +50,18 @@ namespace PhotoAnalyzer
             on re-analysis (their cached description is still printed / written).
             review groups unrecognized faces into clusters (same person candidates);
             label names a whole cluster at once.
+            search --text and find-similar rank photos by CLIP embedding similarity and
+            need the CLIP model (scripts/get-model.sh); --limit caps the result count.
             """;
 
-        private static readonly string[] Verbs = { "analyze", "enroll", "search", "review", "label" };
+        private static readonly string[] Verbs = { "analyze", "enroll", "search", "review", "label", "find-similar" };
 
         public static ParseResult Parse(string[] args)
         {
             if (args.Length == 0)
                 return Invalid("An album directory or command is required.");
             if (args[0] is "-h" or "--help")
-                return new ParseResult("help", null, false, null, new string[0], 0, DefaultMinScore, false, null, null, null);
+                return new ParseResult("help", null, false, null, new string[0], 0, DefaultMinScore, false, null, null, null, null);
 
             string verb;
             string[] rest;
@@ -84,6 +89,7 @@ namespace PhotoAnalyzer
             var force = false;
             int? face = null;
             long? cluster = null;
+            string? text = null;
 
             for (var i = 0; i < rest.Length; i++)
             {
@@ -121,6 +127,11 @@ namespace PhotoAnalyzer
                         if (i + 1 >= rest.Length) return Invalid("--person requires a value.");
                         person = rest[++i];
                         break;
+                    case "--text":
+                        if (verb != "search") return Invalid("--text only applies to search.");
+                        if (i + 1 >= rest.Length) return Invalid("--text requires a value.");
+                        text = rest[++i];
+                        break;
                     case "--album":
                         if (i + 1 >= rest.Length) return Invalid("--album requires a value.");
                         album = rest[++i];
@@ -153,11 +164,19 @@ namespace PhotoAnalyzer
                     if (face != null && photos.Count != 1) return Invalid("--face requires exactly one photo path.");
                     break;
                 case "search":
-                    if (person == null) return Invalid("search requires --person <name>.");
+                    if (person != null && text != null)
+                        return Invalid("search accepts either --person or --text, not both.");
+                    if (person == null && text == null)
+                        return Invalid("search requires --person <name> or --text \"query\".");
                     if (album == null) return Invalid("search requires --album <dir>.");
                     break;
                 case "review":
                     if (album == null) return Invalid("review requires --album <dir>.");
+                    break;
+                case "find-similar":
+                    if (album == null) return Invalid("find-similar requires --album <dir>.");
+                    if (photos.Count == 0) return Invalid("find-similar requires a photo path.");
+                    if (photos.Count > 1) return Invalid("find-similar requires exactly one photo path.");
                     break;
                 case "label":
                     if (person == null) return Invalid("label requires --person <name>.");
@@ -166,10 +185,10 @@ namespace PhotoAnalyzer
                     break;
             }
 
-            return new ParseResult(verb, album, sidecars, person, photos, reviewLimit, minScore, force, face, cluster, null);
+            return new ParseResult(verb, album, sidecars, person, photos, reviewLimit, minScore, force, face, cluster, text, null);
         }
 
         private static ParseResult Invalid(string error) =>
-            new ParseResult("", null, false, null, new string[0], 0, DefaultMinScore, false, null, null, error);
+            new ParseResult("", null, false, null, new string[0], 0, DefaultMinScore, false, null, null, null, error);
     }
 }

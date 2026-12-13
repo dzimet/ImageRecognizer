@@ -35,6 +35,7 @@ services.AddSingleton<IFaceRepository>(new SqliteFaceRepository(Path.Combine(alb
 services.AddSingleton<IStageCache>(new SqliteStageCache(Path.Combine(album, "faces.db")));
 services.AddSingleton<IImageEmbedder, ClipImageEmbedder>();
 services.AddSingleton<IImageEmbeddings>(new SqliteImageEmbeddings(Path.Combine(album, "faces.db")));
+services.AddSingleton<IClipTextEmbedder, ClipTextEmbedder>();
 
 await using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
 
@@ -42,7 +43,8 @@ return parsed.Verb switch
 {
     "analyze" => await RunAnalyzeAsync(provider, album, parsed),
     "enroll" => await RunEnrollAsync(provider, parsed),
-    "search" => RunSearch(provider, parsed),
+    "search" => await RunSearchAsync(provider, parsed),
+    "find-similar" => RunFindSimilar(provider, parsed),
     "review" => RunReview(provider, parsed),
     "label" => RunLabel(provider, parsed),
     _ => 1,
@@ -254,8 +256,11 @@ static async Task<int> RunEnrollAsync(IServiceProvider provider, ParseResult opt
     return failures == 0 ? 0 : 2;
 }
 
-static int RunSearch(IServiceProvider provider, ParseResult options)
+static async Task<int> RunSearchAsync(IServiceProvider provider, ParseResult options)
 {
+    if (options.Text != null)
+        return await RunSearchTextAsync(provider, options);
+
     var faceRepository = provider.GetRequiredService<IFaceRepository>();
     if (!faceRepository.GetPeople().Contains(options.Person!))
     {
@@ -268,6 +273,66 @@ static int RunSearch(IServiceProvider provider, ParseResult options)
     foreach (var (path, similarity) in photos)
         Console.WriteLine($"{similarity:F2}  {path}");
     Console.WriteLine($"Found {photos.Count} photo(s) of {options.Person}.");
+    return 0;
+}
+
+static async Task<int> RunSearchTextAsync(IServiceProvider provider, ParseResult options)
+{
+    IClipTextEmbedder embedder;
+    try
+    {
+        embedder = provider.GetRequiredService<IClipTextEmbedder>();
+    }
+    catch (Exception ex)
+    {
+        Console.Error.WriteLine($"clip text model unavailable: {ex.Message}");
+        return 1;
+    }
+
+    var store = provider.GetRequiredService<IImageEmbeddings>();
+    var all = store.GetAll(ClipImageEmbedder.ModelVersion);
+    if (all.Count == 0)
+    {
+        Console.Error.WriteLine("no image embeddings yet; run analyze first.");
+        return 1;
+    }
+
+    var query = await embedder.EmbedTextAsync(options.Text!);
+    var ranked = all
+        .Select(kv => (kv.Key, Similarity: FaceMath.CosineSimilarity(query, kv.Value)))
+        .OrderByDescending(kv => kv.Similarity)
+        .Take(options.ReviewLimit)
+        .ToList();
+
+    foreach (var (path, similarity) in ranked)
+        Console.WriteLine($"{similarity:F3}  {path}");
+    Console.WriteLine($"Found {ranked.Count} photo(s) matching \"{options.Text}\".");
+    return 0;
+}
+
+static int RunFindSimilar(IServiceProvider provider, ParseResult options)
+{
+    var store = provider.GetRequiredService<IImageEmbeddings>();
+    var all = store.GetAll(ClipImageEmbedder.ModelVersion);
+
+    var target = Path.GetFullPath(options.PhotoPaths[0]);
+    var query = all.FirstOrDefault(kv => Path.GetFullPath(kv.Key) == target).Value;
+    if (query == null)
+    {
+        Console.Error.WriteLine($"no embedding for {options.PhotoPaths[0]}; run analyze on the album first.");
+        return 1;
+    }
+
+    var ranked = all
+        .Where(kv => Path.GetFullPath(kv.Key) != target)
+        .Select(kv => (kv.Key, Similarity: FaceMath.CosineSimilarity(query, kv.Value)))
+        .OrderByDescending(kv => kv.Similarity)
+        .Take(options.ReviewLimit)
+        .ToList();
+
+    foreach (var (path, similarity) in ranked)
+        Console.WriteLine($"{similarity:F3}  {path}");
+    Console.WriteLine($"Found {ranked.Count} photo(s) similar to {options.PhotoPaths[0]}.");
     return 0;
 }
 
