@@ -132,6 +132,7 @@ static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album, 
     var clipComputed = 0;
     var upToDate = 0;
     var failures = 0;
+    var xmpWritten = 0;
     foreach (var image in images)
     {
         var key = PhotoKeys.Normalize(image);
@@ -241,6 +242,7 @@ static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album, 
 
 
         var facesRan = false;
+        IReadOnlyList<string> peopleNames = Array.Empty<string>();
         if (faceAnalyzer != null && faceRepository != null)
         {
             try
@@ -270,12 +272,31 @@ static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album, 
                 }
                 faceRepository.ReplacePhotoFaces(key, detected);
                 var names = detected.Select(m => m.Match?.Name).ToList();
+                peopleNames = names.Where(n => n != null).Select(n => n!).Distinct().ToList();
                 var peopleLine = SimpleTemplateGenerator.GeneratePeopleLine(names);
                 if (peopleLine.Length > 0) description += " " + peopleLine;
             }
             catch (Exception ex)
             {
                 Console.Error.WriteLine($"{image}: face stage failed: {ex.Message}");
+            }
+        }
+
+        if (options.Xmp)
+        {
+            try
+            {
+                var keywords = new List<string>();
+                if (conceptsActive)
+                    keywords.AddRange(conceptTagger!.Classify(clipVector!, 8, ClipConceptTagger.FloorForMinScore(options.MinScore)).Select(t => t.Name));
+                keywords.AddRange(peopleNames);
+                var unique = keywords.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                if (XmpSidecar.WriteIfChanged(XmpSidecar.PathFor(image), XmpSidecar.BuildPacket(unique, description, "PhotoAnalyzer")))
+                    xmpWritten++;
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"{image}: xmp write failed: {ex.Message}");
             }
         }
 
@@ -286,7 +307,8 @@ static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album, 
 
     conceptTagger?.Dispose();
 
-    Console.WriteLine($"Done. Analyzed {analyzed} scene(s), recomputed {facesRecomputed} faces-stage(s), {clipComputed} clip-embedding(s), up-to-date {upToDate}, {failures} failure(s).");
+    var xmpNote = options.Xmp ? $", {xmpWritten} xmp sidecar(s) written" : "";
+    Console.WriteLine($"Done. Analyzed {analyzed} scene(s), recomputed {facesRecomputed} faces-stage(s), {clipComputed} clip-embedding(s), up-to-date {upToDate}, {failures} failure(s){xmpNote}.");
 
     if (faceRepository != null)
     {

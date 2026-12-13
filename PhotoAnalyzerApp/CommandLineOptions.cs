@@ -21,6 +21,7 @@ namespace PhotoAnalyzer
         string? BaselinePath,
         string? FacesDir,
         bool Json,
+        bool Xmp,
         bool ConceptTags,
         bool BlurAudit,
         double BlurThreshold,
@@ -102,7 +103,7 @@ namespace PhotoAnalyzer
             if (args.Length == 0)
                 return Invalid("An album directory or command is required.");
             if (args[0] is "-h" or "--help")
-                return new ParseResult("help", null, false, null, new string[0], 0, DefaultMinScore, false, null, null, null, null, null, null, null, false, false, false, 0.0, 0, null, null, null, null);
+                return new ParseResult("help", null, false, null, new string[0], 0, DefaultMinScore, false, null, null, null, null, null, null, null, false, false, false, false, 0.0, 0, null, null, null, null);
 
             string verb;
             string[] rest;
@@ -136,6 +137,7 @@ namespace PhotoAnalyzer
             string? baseline = null;
             string? facesDir = null;
             var json = false;
+            var xmp = false;
             var concepts = false;
             var blurAudit = false;
             var blurThreshold = Sharpness.DefaultBlurThreshold;
@@ -216,6 +218,10 @@ namespace PhotoAnalyzer
                         if (verb != "eval") return Invalid("--faces only applies to eval.");
                         if (i + 1 >= rest.Length) return Invalid("--faces requires a value.");
                         facesDir = rest[++i];
+                        break;
+                    case "--xmp":
+                        if (verb != "analyze") return Invalid("--xmp only applies to analyze.");
+                        xmp = true;
                         break;
                     case "--concepts":
                         if (verb != "eval") return Invalid("--concepts only applies to eval.");
@@ -311,10 +317,10 @@ namespace PhotoAnalyzer
                     break;
             }
 
-            return new ParseResult(verb, album, sidecars, person, photos, reviewLimit, minScore, force, face, cluster, text, queries, outPath, baseline, facesDir, json, concepts, blurAudit, blurThreshold, maxHashDistance, afterUtc, beforeUtc, place, null);
+            return new ParseResult(verb, album, sidecars, person, photos, reviewLimit, minScore, force, face, cluster, text, queries, outPath, baseline, facesDir, json, xmp, concepts, blurAudit, blurThreshold, maxHashDistance, afterUtc, beforeUtc, place, null);
         }
 
         private static ParseResult Invalid(string error) =>
-            new ParseResult("", null, false, null, new string[0], 0, DefaultMinScore, false, null, null, null, null, null, null, null, false, false, false, 0.0, 0, null, null, null, error);
+            new ParseResult("", null, false, null, new string[0], 0, DefaultMinScore, false, null, null, null, null, null, null, null, false, false, false, false, 0.0, 0, null, null, null, error);
     }
 }

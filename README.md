@@ -28,6 +28,15 @@ tuned cosine floor. Measured on the 400-photo sample: keyword hit rate
 0.973 (precision 0.610) vs 0.250/0.165 on MobileNetV2; caveat: the
 vocabulary shares its keyword source with the evaluation gold.
 
+## XMP sidecars
+
+`analyze --xmp` writes a standards-based `.xmp` sidecar next to each photo
+(dc:subject keyword Bag from the concept tags + matched person names,
+dc:description caption, xmp:CreatorTool) so Lightroom / Capture One /
+digiKam can import keywords and alt text with **Import sidecar metadata**.
+Writes are content-compared, so re-runs touch nothing. This complements
+`--write-sidecars` (plain `.txt` captions); both can be enabled together.
+
 ## Blur / sharpness audit
 `analyze` records a Laplacian-variance sharpness score per photo (higher is
 sharper; sample albums typically median ~400-500). List the blurriest:
