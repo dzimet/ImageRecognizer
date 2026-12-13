@@ -9,15 +9,26 @@ namespace PhotoAnalyzer
         {
             if (explicitPath != null) return explicitPath;
 
-            var dir = new DirectoryInfo(AppContext.BaseDirectory);
-            for (var depth = 0; depth < 8 && dir != null; depth++, dir = dir.Parent)
+            var fromEnvironment = Environment.GetEnvironmentVariable("PHOTOANALYZER_MODELS");
+            if (!string.IsNullOrWhiteSpace(fromEnvironment))
             {
-                var candidate = Path.Combine(dir.FullName, "models", fileName);
+                var candidate = Path.Combine(fromEnvironment, fileName);
                 if (File.Exists(candidate)) return candidate;
             }
 
+            foreach (var start in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
+            {
+                var dir = new DirectoryInfo(start);
+                for (var depth = 0; depth < 8 && dir != null; depth++, dir = dir.Parent)
+                {
+                    var candidate = Path.Combine(dir.FullName, "models", fileName);
+                    if (File.Exists(candidate)) return candidate;
+                }
+            }
+
             throw new FileNotFoundException(
-                $"'{fileName}' not found in any models/ directory. Run scripts/get-model.sh first.");
+                $"'{fileName}' not found. Run scripts/get-model.sh, or set PHOTOANALYZER_MODELS " +
+                "to a directory containing the model files.");
         }
 
         public static bool IsAvailable(string fileName)
