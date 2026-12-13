@@ -28,6 +28,12 @@ fetch linus_a.jpg "File:Linus Torvalds.jpeg"
 fetch linus_b.jpg "File:Linus Torvalds lks08 (cropped).jpg"
 fetch linus_crowd.jpg "File:Linus Torvalds, 2002, Australian Linux conference.jpg"
 fetch hopper.jpg "File:428-GX-USN 1157762 (25700694682).jpg"
+fetch hopper_b.jpg "File:Commodore Grace M. Hopper, USN (covered) head and shoulders crop.jpg"
+fetch hopper_c.jpg "File:Grace Hopper.jpg"
+fetch linus_d.jpg "File:Linus Torvalds - Linuxcon2011.jpg"
+fetch linus_e.jpg "File:Linus Torvalds talking.jpeg"
+fetch knuth_a.jpg "File:Donald Knuth, CHM 2011.jpg"
+fetch knuth_b.jpg "File:Donald Knuth DSC00624.jpg"
 
 echo "done:"
 ls -lh testdata/faces/

@@ -1,0 +1,500 @@
+{"id": "coco-139", "family": "coco-anchor", "query": "A woman stands in the dining area at the table.", "expected": ["000000000139.jpg"]}
+{"id": "coco-1268", "family": "coco-anchor", "query": "A beautiful woman taking a picture with her smart phone.", "expected": ["000000001268.jpg"]}
+{"id": "coco-1503", "family": "coco-anchor", "query": "A computer on a desk next to a laptop.", "expected": ["000000001503.jpg"]}
+{"id": "coco-1675", "family": "coco-anchor", "query": "A cat resting on an open laptop computer.", "expected": ["000000001675.jpg"]}
+{"id": "coco-2006", "family": "coco-anchor", "query": "a big purple bus parked in a parking spot", "expected": ["000000002006.jpg"]}
+{"id": "coco-2532", "family": "coco-anchor", "query": "A person standing on top of a ski covered slope.", "expected": ["000000002532.jpg"]}
+{"id": "coco-2592", "family": "coco-anchor", "query": "Decorated coffee cup and knife sitting on a patterned surface.", "expected": ["000000002592.jpg"]}
+{"id": "coco-4134", "family": "coco-anchor", "query": "A man is shaking hands with another man.", "expected": ["000000004134.jpg"]}
+{"id": "coco-5001", "family": "coco-anchor", "query": "A group of people cutting a ribbon on a street.", "expected": ["000000005001.jpg"]}
+{"id": "coco-5503", "family": "coco-anchor", "query": "a man standing in front of a toilet taking a piss", "expected": ["000000005503.jpg"]}
+{"id": "coco-5992", "family": "coco-anchor", "query": "A small group of sheep standing together next to a building.", "expected": ["000000005992.jpg"]}
+{"id": "coco-6471", "family": "coco-anchor", "query": "A baseball player holding a bat next to a base.", "expected": ["000000006471.jpg"]}
+{"id": "coco-7278", "family": "coco-anchor", "query": "there is a male surfer that is riding in the wave", "expected": ["000000007278.jpg"]}
+{"id": "coco-7816", "family": "coco-anchor", "query": "A person on a motor bike travels around a sharp corner.", "expected": ["000000007816.jpg"]}
+{"id": "coco-8211", "family": "coco-anchor", "query": "Two men talking to each other on a street corner\n", "expected": ["000000008211.jpg"]}
+{"id": "coco-8532", "family": "coco-anchor", "query": "A man that has glasses and a hat.", "expected": ["000000008532.jpg"]}
+{"id": "coco-8690", "family": "coco-anchor", "query": "The two young girls are petting the two goats.", "expected": ["000000008690.jpg"]}
+{"id": "coco-9590", "family": "coco-anchor", "query": "A group of people sitting around a wooden table.", "expected": ["000000009590.jpg"]}
+{"id": "coco-9769", "family": "coco-anchor", "query": "The pick up truck is plowing the snow. ", "expected": ["000000009769.jpg"]}
+{"id": "coco-10092", "family": "coco-anchor", "query": "A green netted bed in a light filled bedroom.", "expected": ["000000010092.jpg"]}
+{"id": "coco-12062", "family": "coco-anchor", "query": "A large white sheep standing next to other sheep.", "expected": ["000000012062.jpg"]}
+{"id": "coco-13729", "family": "coco-anchor", "query": "a group of people that are playing some wii", "expected": ["000000013729.jpg"]}
+{"id": "coco-15272", "family": "coco-anchor", "query": "A red light is a wonderful contrast to the pink leaves on trees", "expected": ["000000015272.jpg"]}
+{"id": "coco-15746", "family": "coco-anchor", "query": "A fire hydrant is standing amid some grass.", "expected": ["000000015746.jpg"]}
+{"id": "coco-16502", "family": "coco-anchor", "query": "A sheep standing on top of a rock. ", "expected": ["000000016502.jpg"]}
+{"id": "coco-16958", "family": "coco-anchor", "query": "A room with a fireplace and a wooden table.", "expected": ["000000016958.jpg"]}
+{"id": "coco-18193", "family": "coco-anchor", "query": "A woman in green sweater eating a hotdog by campfire.", "expected": ["000000018193.jpg"]}
+{"id": "coco-19924", "family": "coco-anchor", "query": "A woman with a hat, tie and striped halter smoking a long cigarette.", "expected": ["000000019924.jpg"]}
+{"id": "coco-20571", "family": "coco-anchor", "query": "a group of boats parked next to a dock in the water", "expected": ["000000020571.jpg"]}
+{"id": "coco-22969", "family": "coco-anchor", "query": "Giraffes in their wood and grass zoo enclosure", "expected": ["000000022969.jpg"]}
+{"id": "coco-23230", "family": "coco-anchor", "query": "A family of swans swimming on top of a lake.", "expected": ["000000023230.jpg"]}
+{"id": "coco-24610", "family": "coco-anchor", "query": "A disorderly living area is free from decorative elements.", "expected": ["000000024610.jpg"]}
+{"id": "coco-25603", "family": "coco-anchor", "query": "A girl with some food and drink at a table.", "expected": ["000000025603.jpg"]}
+{"id": "coco-26690", "family": "coco-anchor", "query": "A man is high in the air as he skateboards on the ramp.", "expected": ["000000026690.jpg"]}
+{"id": "coco-28452", "family": "coco-anchor", "query": "An open refrigerator door on a kitchen floor.", "expected": ["000000028452.jpg"]}
+{"id": "coco-31735", "family": "coco-anchor", "query": "A red living room filled with furniture and two windows.", "expected": ["000000031735.jpg"]}
+{"id": "coco-31749", "family": "coco-anchor", "query": "A demonic looking chucky like doll standing next to a white clock.", "expected": ["000000031749.jpg"]}
+{"id": "coco-32038", "family": "coco-anchor", "query": "A large cheese pizza being served to customers.", "expected": ["000000032038.jpg"]}
+{"id": "coco-32081", "family": "coco-anchor", "query": "A woman holding a tennis racquet on a tennis court.", "expected": ["000000032081.jpg"]}
+{"id": "coco-34139", "family": "coco-anchor", "query": "Two people posing next to a giant suitcase in front of a building.", "expected": ["000000034139.jpg"]}
+{"id": "coco-35682", "family": "coco-anchor", "query": "Eating a donut makes for a quick and easy breakfast.", "expected": ["000000035682.jpg"]}
+{"id": "coco-36678", "family": "coco-anchor", "query": "The Big Ben clock tower towering over the city of London.", "expected": ["000000036678.jpg"]}
+{"id": "coco-38070", "family": "coco-anchor", "query": "A white toilet sitting next to a trash can in a restroom.", "expected": ["000000038070.jpg"]}
+{"id": "coco-39785", "family": "coco-anchor", "query": "A person is surfing in a wave pool.", "expected": ["000000039785.jpg"]}
+{"id": "coco-39951", "family": "coco-anchor", "query": "A young boy taking a swing at a tennis ball", "expected": ["000000039951.jpg"]}
+{"id": "coco-41633", "family": "coco-anchor", "query": "A burgundy low-rider show-quality, hot rod Chevy truck.", "expected": ["000000041633.jpg"]}
+{"id": "coco-42070", "family": "coco-anchor", "query": "A very big city bus on a big street.", "expected": ["000000042070.jpg"]}
+{"id": "coco-43581", "family": "coco-anchor", "query": "A restaurant table with a plate of vegetable pizza and garnishment", "expected": ["000000043581.jpg"]}
+{"id": "coco-44068", "family": "coco-anchor", "query": "A brown teddy bear sitting in a red chair.", "expected": ["000000044068.jpg"]}
+{"id": "coco-44260", "family": "coco-anchor", "query": "A collection of apples growing on a tree. ", "expected": ["000000044260.jpg"]}
+{"id": "coco-45229", "family": "coco-anchor", "query": "A kitchen filled with a wooden cabinet and a large window.", "expected": ["000000045229.jpg"]}
+{"id": "coco-47571", "family": "coco-anchor", "query": "Some people sit in a carriage pulled by a horse. ", "expected": ["000000047571.jpg"]}
+{"id": "coco-48555", "family": "coco-anchor", "query": "A group of people on horses racing together.", "expected": ["000000048555.jpg"]}
+{"id": "coco-49091", "family": "coco-anchor", "query": "A city lined with tall buildings covered in hanging letters.", "expected": ["000000049091.jpg"]}
+{"id": "coco-49259", "family": "coco-anchor", "query": "A man with his shirt off sitting by the shoreline sunning himself. ", "expected": ["000000049259.jpg"]}
+{"id": "coco-49761", "family": "coco-anchor", "query": "A herd of cattle and zebra standing next to each other on a  field.", "expected": ["000000049761.jpg"]}
+{"id": "coco-53505", "family": "coco-anchor", "query": "A toilet sitting underneath a medicine cabinet in a bathroom.", "expected": ["000000053505.jpg"]}
+{"id": "coco-53529", "family": "coco-anchor", "query": "A dog with a hat and a person in a truck.", "expected": ["000000053529.jpg"]}
+{"id": "coco-55072", "family": "coco-anchor", "query": "A single giraffe looks over the green brush.", "expected": ["000000055072.jpg"]}
+{"id": "coco-55299", "family": "coco-anchor", "query": "A bird is perched on a large rock near the shore.", "expected": ["000000055299.jpg"]}
+{"id": "coco-61471", "family": "coco-anchor", "query": "Puppy chewing on toilet paper in the bathroom. ", "expected": ["000000061471.jpg"]}
+{"id": "coco-62554", "family": "coco-anchor", "query": "Several plates of food are set on a table.", "expected": ["000000062554.jpg"]}
+{"id": "coco-63740", "family": "coco-anchor", "query": "Two computers sitting on top of a desk.", "expected": ["000000063740.jpg"]}
+{"id": "coco-66886", "family": "coco-anchor", "query": "A baby girl is holding a pink brush as she scratches her head. ", "expected": ["000000066886.jpg"]}
+{"id": "coco-67180", "family": "coco-anchor", "query": "A woman sitting on a wooden bench on a wall.", "expected": ["000000067180.jpg"]}
+{"id": "coco-67406", "family": "coco-anchor", "query": "A pair of men fly a kite in a grassy field.", "expected": ["000000067406.jpg"]}
+{"id": "coco-67616", "family": "coco-anchor", "query": "A restaurant with patrons in the outdoor eating area.", "expected": ["000000067616.jpg"]}
+{"id": "coco-73326", "family": "coco-anchor", "query": "An open refrigerator including bottles of various food.", "expected": ["000000073326.jpg"]}
+{"id": "coco-74457", "family": "coco-anchor", "query": "A  man standing on a beach while holding a white surfboard.", "expected": ["000000074457.jpg"]}
+{"id": "coco-76417", "family": "coco-anchor", "query": "A dog is sticking it head outside of a car window ", "expected": ["000000076417.jpg"]}
+{"id": "coco-79144", "family": "coco-anchor", "query": "Bear cubs play among the fallen tree limbs.", "expected": ["000000079144.jpg"]}
+{"id": "coco-80949", "family": "coco-anchor", "query": "A KITTEN NAPPING ON THE KEYBOARD OF A LAPTOP.", "expected": ["000000080949.jpg"]}
+{"id": "coco-81594", "family": "coco-anchor", "query": "A woman holding an umbrella while standing on top of a wooden deck.", "expected": ["000000081594.jpg"]}
+{"id": "coco-82180", "family": "coco-anchor", "query": "A teddy bear and a stuffed raccoon sitting on a faded wooden outdoor chair.", "expected": ["000000082180.jpg"]}
+{"id": "coco-83172", "family": "coco-anchor", "query": "A woman holding a racquet on top of a tennis court.", "expected": ["000000083172.jpg"]}
+{"id": "coco-84170", "family": "coco-anchor", "query": "a red and white bus and some cars in the rain", "expected": ["000000084170.jpg"]}
+{"id": "coco-84241", "family": "coco-anchor", "query": "A group of women in kitchen next to pot.", "expected": ["000000084241.jpg"]}
+{"id": "coco-84650", "family": "coco-anchor", "query": "a cat laying on a luggage bag on the ground", "expected": ["000000084650.jpg"]}
+{"id": "coco-85376", "family": "coco-anchor", "query": "A single green motorcycle Ina full parking lot", "expected": ["000000085376.jpg"]}
+{"id": "coco-86755", "family": "coco-anchor", "query": "A couple of people riding a pair of skis down a snow covered slope.", "expected": ["000000086755.jpg"]}
+{"id": "coco-88485", "family": "coco-anchor", "query": "The young man is outside playing a game of Frisbee. ", "expected": ["000000088485.jpg"]}
+{"id": "coco-89697", "family": "coco-anchor", "query": "The man is sitting on the arm of a bench near a woman.", "expected": ["000000089697.jpg"]}
+{"id": "coco-90062", "family": "coco-anchor", "query": "A black and white cow stands in a paddock with firewood in the background.", "expected": ["000000090062.jpg"]}
+{"id": "coco-92416", "family": "coco-anchor", "query": "A young man holding a bottle of beer while wearing a suit.", "expected": ["000000092416.jpg"]}
+{"id": "coco-93353", "family": "coco-anchor", "query": "A piece of bread with a hot dog in the middle is shown.", "expected": ["000000093353.jpg"]}
+{"id": "coco-94852", "family": "coco-anchor", "query": "A mother looks after a baby elephant in the wild.", "expected": ["000000094852.jpg"]}
+{"id": "coco-96960", "family": "coco-anchor", "query": "A large white polar bear swimming in a pool of blue water.", "expected": ["000000096960.jpg"]}
+{"id": "coco-97230", "family": "coco-anchor", "query": "Two elephants are eating some leaves by the road.", "expected": ["000000097230.jpg"]}
+{"id": "coco-97924", "family": "coco-anchor", "query": "Three people are loading a horse into a horse trailer.", "expected": ["000000097924.jpg"]}
+{"id": "coco-97994", "family": "coco-anchor", "query": "Three laptop computers and a desktop computer sit next to each other.", "expected": ["000000097994.jpg"]}
+{"id": "coco-98497", "family": "coco-anchor", "query": "A traffic sign that has a picture of a man holding a surfboard on it.", "expected": ["000000098497.jpg"]}
+{"id": "coco-99053", "family": "coco-anchor", "query": "A bowl of noodles, meat and broccoli with a fork.", "expected": ["000000099053.jpg"]}
+{"id": "coco-100274", "family": "coco-anchor", "query": "A long train traveling through a train yard.", "expected": ["000000100274.jpg"]}
+{"id": "coco-100489", "family": "coco-anchor", "query": "A bird perched on top of a tree filled with leaves.", "expected": ["000000100489.jpg"]}
+{"id": "coco-102331", "family": "coco-anchor", "query": "A person on a motorcycle in the dirt doing tricks. ", "expected": ["000000102331.jpg"]}
+{"id": "coco-102644", "family": "coco-anchor", "query": "A white toilet sitting in a bathroom next to a shower.", "expected": ["000000102644.jpg"]}
+{"id": "coco-102805", "family": "coco-anchor", "query": "A man in holds a Frisbee in the parking lot by the river.", "expected": ["000000102805.jpg"]}
+{"id": "coco-104619", "family": "coco-anchor", "query": "a baby giraffe walking away from the shady area ", "expected": ["000000104619.jpg"]}
+{"id": "coco-105014", "family": "coco-anchor", "query": "a salad that looks like a boat is next to a fork", "expected": ["000000105014.jpg"]}
+{"id": "coco-106266", "family": "coco-anchor", "query": "Steak and crab cakes served with grilled peaches.", "expected": ["000000106266.jpg"]}
+{"id": "coco-108026", "family": "coco-anchor", "query": "A man holds a controller and keyboard with his hands", "expected": ["000000108026.jpg"]}
+{"id": "coco-108440", "family": "coco-anchor", "query": "A train that is on a rail over a bridge.", "expected": ["000000108440.jpg"]}
+{"id": "coco-109992", "family": "coco-anchor", "query": "A person riding a snow board down a snow covered slope.", "expected": ["000000109992.jpg"]}
+{"id": "coco-110282", "family": "coco-anchor", "query": "A metal pole with a traffic light attached, red right arrow illuminated, with green grass, green trees, and white sky in background.", "expected": ["000000110282.jpg"]}
+{"id": "coco-110884", "family": "coco-anchor", "query": "A white sink sitting next to a toilet.", "expected": ["000000110884.jpg"]}
+{"id": "coco-113720", "family": "coco-anchor", "query": "A couple is sitting at a table eating pizza.", "expected": ["000000113720.jpg"]}
+{"id": "coco-118594", "family": "coco-anchor", "query": "A Texas Longhorn bull grazing on grass. ", "expected": ["000000118594.jpg"]}
+{"id": "coco-119088", "family": "coco-anchor", "query": "The men are up to their knees in the water.", "expected": ["000000119088.jpg"]}
+{"id": "coco-120777", "family": "coco-anchor", "query": "A tray topped with two plates of food and a drink.", "expected": ["000000120777.jpg"]}
+{"id": "coco-121417", "family": "coco-anchor", "query": "a woman is sitting with an umbrella outside", "expected": ["000000121417.jpg"]}
+{"id": "coco-121506", "family": "coco-anchor", "query": "A wooden table with an inverted umbrella on it.", "expected": ["000000121506.jpg"]}
+{"id": "coco-122166", "family": "coco-anchor", "query": "a person riding on a bicycle on the street in front of some cars", "expected": ["000000122166.jpg"]}
+{"id": "coco-122606", "family": "coco-anchor", "query": "A bus going to crosstown parked on side of road.", "expected": ["000000122606.jpg"]}
+{"id": "coco-124277", "family": "coco-anchor", "query": "A train that is going through a city.", "expected": ["000000124277.jpg"]}
+{"id": "coco-124636", "family": "coco-anchor", "query": "A baby cow standing in a pen next to another cow.", "expected": ["000000124636.jpg"]}
+{"id": "coco-125936", "family": "coco-anchor", "query": "People in a grocery story that sells fruit and drinks.", "expected": ["000000125936.jpg"]}
+{"id": "coco-125952", "family": "coco-anchor", "query": "A piece of luggage is ready to go with cold wear on top for quick usage.", "expected": ["000000125952.jpg"]}
+{"id": "coco-127624", "family": "coco-anchor", "query": "A train next to a train station with city in background.", "expected": ["000000127624.jpg"]}
+{"id": "coco-127955", "family": "coco-anchor", "query": "there are two brown bears that are playing together in the water", "expected": ["000000127955.jpg"]}
+{"id": "coco-127987", "family": "coco-anchor", "query": "A baseball player bobble head next to two computer monitors on a desk.", "expected": ["000000127987.jpg"]}
+{"id": "coco-128051", "family": "coco-anchor", "query": "A green bus with a smaller bus sitting on top of it.", "expected": ["000000128051.jpg"]}
+{"id": "coco-128699", "family": "coco-anchor", "query": "A man that has a skateboard in the air.", "expected": ["000000128699.jpg"]}
+{"id": "coco-128748", "family": "coco-anchor", "query": "a baseball player talks with an umpire ", "expected": ["000000128748.jpg"]}
+{"id": "coco-129062", "family": "coco-anchor", "query": "A hotdog stand with outside seating and bright lights.", "expected": ["000000129062.jpg"]}
+{"id": "coco-130599", "family": "coco-anchor", "query": "A man punching an innocent giraffe in the side of it's head.", "expected": ["000000130599.jpg"]}
+{"id": "coco-130613", "family": "coco-anchor", "query": "Three fish and vegetables on a silver tray.", "expected": ["000000130613.jpg"]}
+{"id": "coco-132544", "family": "coco-anchor", "query": "A girl taking a swing at a baseball during a game.", "expected": ["000000132544.jpg"]}
+{"id": "coco-133244", "family": "coco-anchor", "query": "A man holding a tennis racquet on a tennis court.", "expected": ["000000133244.jpg"]}
+{"id": "coco-133567", "family": "coco-anchor", "query": "A person looking at a train going by.", "expected": ["000000133567.jpg"]}
+{"id": "coco-133778", "family": "coco-anchor", "query": "A young calf drinks from its mother's udders", "expected": ["000000133778.jpg"]}
+{"id": "coco-133969", "family": "coco-anchor", "query": "some baseballs players watching a batter at home plate ", "expected": ["000000133969.jpg"]}
+{"id": "coco-134034", "family": "coco-anchor", "query": "A pair of horses grazing in a field behind a fence.", "expected": ["000000134034.jpg"]}
+{"id": "coco-134882", "family": "coco-anchor", "query": "A cat laying on a bed in front of a book shelf.", "expected": ["000000134882.jpg"]}
+{"id": "coco-135902", "family": "coco-anchor", "query": "A red and yellow train is shown on the train tracks.", "expected": ["000000135902.jpg"]}
+{"id": "coco-136600", "family": "coco-anchor", "query": "A lap top sits on a small desk with jars and candles around it", "expected": ["000000136600.jpg"]}
+{"id": "coco-137106", "family": "coco-anchor", "query": "it looks like a hand of a small child with pink and white top", "expected": ["000000137106.jpg"]}
+{"id": "coco-137294", "family": "coco-anchor", "query": "A man reaching into a freezer while standing next to a woman in a park.", "expected": ["000000137294.jpg"]}
+{"id": "coco-138241", "family": "coco-anchor", "query": "A burrito sitting on top of a white plate.", "expected": ["000000138241.jpg"]}
+{"id": "coco-139077", "family": "coco-anchor", "query": "A young boy holding a Nintendo Wii game controller.", "expected": ["000000139077.jpg"]}
+{"id": "coco-139883", "family": "coco-anchor", "query": "The animal food tray and cage is empty.", "expected": ["000000139883.jpg"]}
+{"id": "coco-140556", "family": "coco-anchor", "query": "these man are standing near a fire hydrant", "expected": ["000000140556.jpg"]}
+{"id": "coco-140658", "family": "coco-anchor", "query": "A brick building with a tall clock tower beside it.", "expected": ["000000140658.jpg"]}
+{"id": "coco-140840", "family": "coco-anchor", "query": "many kites with different shapes all laying on the ground", "expected": ["000000140840.jpg"]}
+{"id": "coco-140929", "family": "coco-anchor", "query": "The clock is on display on the side of the building outside.", "expected": ["000000140929.jpg"]}
+{"id": "coco-140987", "family": "coco-anchor", "query": "A cute little blond girl sitting next to a pizza.", "expected": ["000000140987.jpg"]}
+{"id": "coco-145591", "family": "coco-anchor", "query": "THERE IS A CLOCK THAT IS ON DISPLAY IN THE CITY", "expected": ["000000145591.jpg"]}
+{"id": "coco-146498", "family": "coco-anchor", "query": "A green street sign next to a dirt field by a playground.", "expected": ["000000146498.jpg"]}
+{"id": "coco-147205", "family": "coco-anchor", "query": "Some food that is on a glass plate.", "expected": ["000000147205.jpg"]}
+{"id": "coco-147729", "family": "coco-anchor", "query": "People gathered taking pictures with a cell phone.", "expected": ["000000147729.jpg"]}
+{"id": "coco-148739", "family": "coco-anchor", "query": "A person in a wet suit on a surfboard", "expected": ["000000148739.jpg"]}
+{"id": "coco-152686", "family": "coco-anchor", "query": "Tennis player serving  a tennis ball on a clay court", "expected": ["000000152686.jpg"]}
+{"id": "coco-154947", "family": "coco-anchor", "query": "A sheep standing in a dry grass field.", "expected": ["000000154947.jpg"]}
+{"id": "coco-156076", "family": "coco-anchor", "query": "A couple of men and one young man eating pizza.", "expected": ["000000156076.jpg"]}
+{"id": "coco-156924", "family": "coco-anchor", "query": "a man and a woman are holding video game controllers", "expected": ["000000156924.jpg"]}
+{"id": "coco-157046", "family": "coco-anchor", "query": "A Nintendo Wii remote is being used to control a projector", "expected": ["000000157046.jpg"]}
+{"id": "coco-157847", "family": "coco-anchor", "query": "a bird that is flying high over the sky", "expected": ["000000157847.jpg"]}
+{"id": "coco-158227", "family": "coco-anchor", "query": "A young boy wearing a baseball uniform holding a baseball bat.", "expected": ["000000158227.jpg"]}
+{"id": "coco-158945", "family": "coco-anchor", "query": "A PICTURE OF A ELEPHANT WITH A CART ON ITS BACK ", "expected": ["000000158945.jpg"]}
+{"id": "coco-160772", "family": "coco-anchor", "query": "A boat on the water with a lighthouse in the background. ", "expected": ["000000160772.jpg"]}
+{"id": "coco-161978", "family": "coco-anchor", "query": "Different people are doing skateboard tricks and riding.", "expected": ["000000161978.jpg"]}
+{"id": "coco-163258", "family": "coco-anchor", "query": "A white toilet sitting in a bathroom next to a wall.", "expected": ["000000163258.jpg"]}
+{"id": "coco-163314", "family": "coco-anchor", "query": "People are walking in front of some shops.", "expected": ["000000163314.jpg"]}
+{"id": "coco-163746", "family": "coco-anchor", "query": "A pretty young girl standing next to another pretty young girl on a beach.", "expected": ["000000163746.jpg"]}
+{"id": "coco-165518", "family": "coco-anchor", "query": "A man drives a motorcycle down a road in the fog.", "expected": ["000000165518.jpg"]}
+{"id": "coco-167540", "family": "coco-anchor", "query": "An airplane flying in a cloudy blue sky.", "expected": ["000000167540.jpg"]}
+{"id": "coco-168458", "family": "coco-anchor", "query": "there is a small glass vase that has purple flowers in it", "expected": ["000000168458.jpg"]}
+{"id": "coco-168593", "family": "coco-anchor", "query": "There are two refrigerators in this dirty, rundown kitchen. ", "expected": ["000000168593.jpg"]}
+{"id": "coco-170545", "family": "coco-anchor", "query": "A pay phone sitting on the side of a street.", "expected": ["000000170545.jpg"]}
+{"id": "coco-172617", "family": "coco-anchor", "query": "A woman sitting on the ground next to luggage.", "expected": ["000000172617.jpg"]}
+{"id": "coco-172877", "family": "coco-anchor", "query": "A man in a shirt and tie sitting on a white chair next to a lamp.", "expected": ["000000172877.jpg"]}
+{"id": "coco-173057", "family": "coco-anchor", "query": "A large clock tower in front of a building next to a fountain.", "expected": ["000000173057.jpg"]}
+{"id": "coco-173183", "family": "coco-anchor", "query": "Street signs, corner of Lynn and Bigelow.taken 11.01.2009 23:58.", "expected": ["000000173183.jpg"]}
+{"id": "coco-176701", "family": "coco-anchor", "query": "Identical street signs pointing in the opposite directions of each other. ", "expected": ["000000176701.jpg"]}
+{"id": "coco-177213", "family": "coco-anchor", "query": "Small pizza sits on a plate on a restaurant table. ", "expected": ["000000177213.jpg"]}
+{"id": "coco-177383", "family": "coco-anchor", "query": "a yellow and red trains engine on its track ", "expected": ["000000177383.jpg"]}
+{"id": "coco-177893", "family": "coco-anchor", "query": "a red and white passenger bus with a 'final destination 5' billboard on the side of it", "expected": ["000000177893.jpg"]}
+{"id": "coco-179487", "family": "coco-anchor", "query": "A woman tennis player is about to return the ball. ", "expected": ["000000179487.jpg"]}
+{"id": "coco-180878", "family": "coco-anchor", "query": "A table topped with a smart phone next to a white bag.", "expected": ["000000180878.jpg"]}
+{"id": "coco-182923", "family": "coco-anchor", "query": "A woman swinging a tennis racquet on a tennis court.", "expected": ["000000182923.jpg"]}
+{"id": "coco-183391", "family": "coco-anchor", "query": "A man holding a tennis racquet on top of a tennis court.", "expected": ["000000183391.jpg"]}
+{"id": "coco-184324", "family": "coco-anchor", "query": "A group of people walking across a busy city street.", "expected": ["000000184324.jpg"]}
+{"id": "coco-185599", "family": "coco-anchor", "query": "Many apples and oranges are stacked near to each other.", "expected": ["000000185599.jpg"]}
+{"id": "coco-186282", "family": "coco-anchor", "query": "A flat screen monitor shows a brightly colored image on the screen.", "expected": ["000000186282.jpg"]}
+{"id": "coco-187236", "family": "coco-anchor", "query": "Couple of cats sleeping on opposite ends of the couch", "expected": ["000000187236.jpg"]}
+{"id": "coco-189213", "family": "coco-anchor", "query": "A pile of junk sitting next to a curb on green grass.", "expected": ["000000189213.jpg"]}
+{"id": "coco-189475", "family": "coco-anchor", "query": "some people seated at a table with plates of food ", "expected": ["000000189475.jpg"]}
+{"id": "coco-189775", "family": "coco-anchor", "query": "Competior preparing to return volley during tennis match.", "expected": ["000000189775.jpg"]}
+{"id": "coco-189806", "family": "coco-anchor", "query": "A cat and a Dog playing on the floor near shoes.", "expected": ["000000189806.jpg"]}
+{"id": "coco-190307", "family": "coco-anchor", "query": "The young woman is riding the dolphin in the water.", "expected": ["000000190307.jpg"]}
+{"id": "coco-191761", "family": "coco-anchor", "query": "A plate of bananas and sliced oranges covered in butterflies.", "expected": ["000000191761.jpg"]}
+{"id": "coco-193348", "family": "coco-anchor", "query": "A small child that is holding a toothbrush and brushing their teeth.", "expected": ["000000193348.jpg"]}
+{"id": "coco-197528", "family": "coco-anchor", "query": "A cat sitting on a window sill behind mini blinds.", "expected": ["000000197528.jpg"]}
+{"id": "coco-197658", "family": "coco-anchor", "query": "Cather preparing to catch ball in an empty field ", "expected": ["000000197658.jpg"]}
+{"id": "coco-199055", "family": "coco-anchor", "query": "A person on skateboard skating on the pavement.", "expected": ["000000199055.jpg"]}
+{"id": "coco-201418", "family": "coco-anchor", "query": "A young man standing in front of a luggage carousel at an airport.", "expected": ["000000201418.jpg"]}
+{"id": "coco-203095", "family": "coco-anchor", "query": "a bunch of food is layed out next to an oven", "expected": ["000000203095.jpg"]}
+{"id": "coco-203864", "family": "coco-anchor", "query": "Two people standing on a tennis court playing tennis", "expected": ["000000203864.jpg"]}
+{"id": "coco-206027", "family": "coco-anchor", "query": "A slice of pizza that is on top of a napkin.", "expected": ["000000206027.jpg"]}
+{"id": "coco-206831", "family": "coco-anchor", "query": "A large brown dog holding a neon frisbee in his mouth.", "expected": ["000000206831.jpg"]}
+{"id": "coco-210855", "family": "coco-anchor", "query": "A very nice bathroom with toilet and mirror. ", "expected": ["000000210855.jpg"]}
+{"id": "coco-212559", "family": "coco-anchor", "query": "A stable full of lambs standing and laying around.", "expected": ["000000212559.jpg"]}
+{"id": "coco-213033", "family": "coco-anchor", "query": "A man standing near the water with an umbrella.", "expected": ["000000213033.jpg"]}
+{"id": "coco-213422", "family": "coco-anchor", "query": "The bed and desk in a modern hotel room", "expected": ["000000213422.jpg"]}
+{"id": "coco-213593", "family": "coco-anchor", "query": "A red stop sign sitting on the side of a tall building.", "expected": ["000000213593.jpg"]}
+{"id": "coco-215072", "family": "coco-anchor", "query": "A couple of people sitting in chairs under an umbrella.", "expected": ["000000215072.jpg"]}
+{"id": "coco-216296", "family": "coco-anchor", "query": "a couple of guys with tennis rackets waiting on a ball", "expected": ["000000216296.jpg"]}
+{"id": "coco-221281", "family": "coco-anchor", "query": "A group of giraffes walking in the sand.", "expected": ["000000221281.jpg"]}
+{"id": "coco-224119", "family": "coco-anchor", "query": "A row of seats inside of an airplane.", "expected": ["000000224119.jpg"]}
+{"id": "coco-224807", "family": "coco-anchor", "query": "Men sit around a table sharing a meal.", "expected": ["000000224807.jpg"]}
+{"id": "coco-226408", "family": "coco-anchor", "query": "Child laying down with arms extended in the air.", "expected": ["000000226408.jpg"]}
+{"id": "coco-226662", "family": "coco-anchor", "query": "A customized motorcycle with more in the background.", "expected": ["000000226662.jpg"]}
+{"id": "coco-226883", "family": "coco-anchor", "query": "An animal grazing on a lush field of green grass.", "expected": ["000000226883.jpg"]}
+{"id": "coco-227511", "family": "coco-anchor", "query": "Several cars parked along the side of a street next to a street sign.", "expected": ["000000227511.jpg"]}
+{"id": "coco-228144", "family": "coco-anchor", "query": "A chair sitting in the middle of the room, in a black and white photo.", "expected": ["000000228144.jpg"]}
+{"id": "coco-229311", "family": "coco-anchor", "query": "A stainless steel kitchen sink on a black granite countertop.", "expected": ["000000229311.jpg"]}
+{"id": "coco-229747", "family": "coco-anchor", "query": "A photo of an outside with various things in the scene.\n", "expected": ["000000229747.jpg"]}
+{"id": "coco-231508", "family": "coco-anchor", "query": "A baseball player pitching a baseball on a field.", "expected": ["000000231508.jpg"]}
+{"id": "coco-232563", "family": "coco-anchor", "query": "A man standing in the street with a umbrella.", "expected": ["000000232563.jpg"]}
+{"id": "coco-233825", "family": "coco-anchor", "query": "A den with a couch, table, book shelf and a television.", "expected": ["000000233825.jpg"]}
+{"id": "coco-235241", "family": "coco-anchor", "query": "Woman and man playing with a disk toy outside on the beach.", "expected": ["000000235241.jpg"]}
+{"id": "coco-237316", "family": "coco-anchor", "query": "The tiny white bathroom has a toilet and pedestal sink.", "expected": ["000000237316.jpg"]}
+{"id": "coco-239857", "family": "coco-anchor", "query": "A woman is about to throw a frisbee in the dirt.", "expected": ["000000239857.jpg"]}
+{"id": "coco-240023", "family": "coco-anchor", "query": "A tennis player using his shirt to dry his face during a tournament game.", "expected": ["000000240023.jpg"]}
+{"id": "coco-241668", "family": "coco-anchor", "query": "There are two people enjoying a wedding reception", "expected": ["000000241668.jpg"]}
+{"id": "coco-242060", "family": "coco-anchor", "query": "a plate of pastry on a wood table and a glass of drink ", "expected": ["000000242060.jpg"]}
+{"id": "coco-243075", "family": "coco-anchor", "query": "a polar bear near rocks made to look like ice", "expected": ["000000243075.jpg"]}
+{"id": "coco-243148", "family": "coco-anchor", "query": "A woman is helping a child put on skis.", "expected": ["000000243148.jpg"]}
+{"id": "coco-245513", "family": "coco-anchor", "query": "A giraffe standing in a field next to a fence.", "expected": ["000000245513.jpg"]}
+{"id": "coco-246968", "family": "coco-anchor", "query": "A young woman standing in the kitchen pours from a large measuring cup.", "expected": ["000000246968.jpg"]}
+{"id": "coco-248616", "family": "coco-anchor", "query": "A man swings at a tennis ball on a tennis court.", "expected": ["000000248616.jpg"]}
+{"id": "coco-249129", "family": "coco-anchor", "query": "A group of teddy bears sitting at a small table in front of a christmas tree.", "expected": ["000000249129.jpg"]}
+{"id": "coco-252507", "family": "coco-anchor", "query": "A cross country skier on the slopes on a sunny day", "expected": ["000000252507.jpg"]}
+{"id": "coco-255824", "family": "coco-anchor", "query": "A chocolate frosted doughnut sitting on top of a plate.", "expected": ["000000255824.jpg"]}
+{"id": "coco-255912", "family": "coco-anchor", "query": "Two plates full of food sitting on a table next to a bottle.", "expected": ["000000255912.jpg"]}
+{"id": "coco-255965", "family": "coco-anchor", "query": "A cat pausing as it's picture is taken.", "expected": ["000000255965.jpg"]}
+{"id": "coco-257478", "family": "coco-anchor", "query": "a close up of a baseball player holding a glove on the field", "expected": ["000000257478.jpg"]}
+{"id": "coco-257896", "family": "coco-anchor", "query": "a close up of a person wearing a suit and tie", "expected": ["000000257896.jpg"]}
+{"id": "coco-259640", "family": "coco-anchor", "query": "people walking around a tamale truck and a building ", "expected": ["000000259640.jpg"]}
+{"id": "coco-261706", "family": "coco-anchor", "query": "A black and white cat laying on a couch.", "expected": ["000000261706.jpg"]}
+{"id": "coco-262587", "family": "coco-anchor", "query": "A man riding a wave on top of a yellow surfboard.", "expected": ["000000262587.jpg"]}
+{"id": "coco-262631", "family": "coco-anchor", "query": "A large glass vase with leaves painted on it's sides.", "expected": ["000000262631.jpg"]}
+{"id": "coco-262682", "family": "coco-anchor", "query": "Two sinks that are in a kitchen near a window.", "expected": ["000000262682.jpg"]}
+{"id": "coco-265108", "family": "coco-anchor", "query": "A blue piece of luggage sitting up against the side of a building.", "expected": ["000000265108.jpg"]}
+{"id": "coco-266892", "family": "coco-anchor", "query": "a woman standing at the end of a tennis court holding up a racket ", "expected": ["000000266892.jpg"]}
+{"id": "coco-267670", "family": "coco-anchor", "query": "A toilet, mirror and sink in a toilet", "expected": ["000000267670.jpg"]}
+{"id": "coco-269942", "family": "coco-anchor", "query": "Vehicles on a street near a green traffic light.", "expected": ["000000269942.jpg"]}
+{"id": "coco-270122", "family": "coco-anchor", "query": "Waves crashing on the shore with a surfer in the midst", "expected": ["000000270122.jpg"]}
+{"id": "coco-271728", "family": "coco-anchor", "query": "A fat orange cat on a couch beside a TV remote", "expected": ["000000271728.jpg"]}
+{"id": "coco-273642", "family": "coco-anchor", "query": "a dog is laying with a remote controller", "expected": ["000000273642.jpg"]}
+{"id": "coco-275198", "family": "coco-anchor", "query": "A group of people holding umbrellas eating a meal outdoors.", "expected": ["000000275198.jpg"]}
+{"id": "coco-276018", "family": "coco-anchor", "query": "a bunch of kids walking through some grass", "expected": ["000000276018.jpg"]}
+{"id": "coco-278353", "family": "coco-anchor", "query": "A small sheep is standing under a wooden fence post.", "expected": ["000000278353.jpg"]}
+{"id": "coco-280891", "family": "coco-anchor", "query": "A woman standing next to a young man near a pile of fruit.", "expected": ["000000280891.jpg"]}
+{"id": "coco-281693", "family": "coco-anchor", "query": "A large jet airplane being loaded with cargo at an airport.", "expected": ["000000281693.jpg"]}
+{"id": "coco-281929", "family": "coco-anchor", "query": "A man dressed in a suit standing next to his bicycle.", "expected": ["000000281929.jpg"]}
+{"id": "coco-283070", "family": "coco-anchor", "query": "some oranges that are sitting on some wood", "expected": ["000000283070.jpg"]}
+{"id": "coco-285788", "family": "coco-anchor", "query": "Two giraffes that are standing in the grass.", "expected": ["000000285788.jpg"]}
+{"id": "coco-286507", "family": "coco-anchor", "query": "A long red train traveling through snow covered country side.", "expected": ["000000286507.jpg"]}
+{"id": "coco-286908", "family": "coco-anchor", "query": "Various dishes of food sit in bowls on a table.", "expected": ["000000286908.jpg"]}
+{"id": "coco-287527", "family": "coco-anchor", "query": "A young man and woman holding their heads close to each other.", "expected": ["000000287527.jpg"]}
+{"id": "coco-288430", "family": "coco-anchor", "query": "People flying kites in the sand on a windy beach.", "expected": ["000000288430.jpg"]}
+{"id": "coco-288685", "family": "coco-anchor", "query": "a sheep in a field with a dog and people watching ", "expected": ["000000288685.jpg"]}
+{"id": "coco-289222", "family": "coco-anchor", "query": "A street light that shows, horse crossing on it.", "expected": ["000000289222.jpg"]}
+{"id": "coco-289960", "family": "coco-anchor", "query": "A person standing on top of a beach flying a kite.", "expected": ["000000289960.jpg"]}
+{"id": "coco-290768", "family": "coco-anchor", "query": "A kitchen with a counter, window, stove and cutlery. ", "expected": ["000000290768.jpg"]}
+{"id": "coco-290843", "family": "coco-anchor", "query": "A woman sitting on a laptop computer next to a cat.", "expected": ["000000290843.jpg"]}
+{"id": "coco-295478", "family": "coco-anchor", "query": "A woman walking a small white dog down a street.", "expected": ["000000295478.jpg"]}
+{"id": "coco-295809", "family": "coco-anchor", "query": "Street sign painted on a road that looks like a bicycle. ", "expected": ["000000295809.jpg"]}
+{"id": "coco-297396", "family": "coco-anchor", "query": "Small pieces of cake have been arranged on a plate", "expected": ["000000297396.jpg"]}
+{"id": "coco-301376", "family": "coco-anchor", "query": "A street area with a building and cars.", "expected": ["000000301376.jpg"]}
+{"id": "coco-302760", "family": "coco-anchor", "query": "A bathroom sink with a marble counter top under a large mirror.", "expected": ["000000302760.jpg"]}
+{"id": "coco-302990", "family": "coco-anchor", "query": "A person with a surfboard in a room.", "expected": ["000000302990.jpg"]}
+{"id": "coco-304545", "family": "coco-anchor", "query": "A black suitcase with a handle and white background.", "expected": ["000000304545.jpg"]}
+{"id": "coco-309495", "family": "coco-anchor", "query": "A toilet that is in a bathroom with the lid up.", "expected": ["000000309495.jpg"]}
+{"id": "coco-312278", "family": "coco-anchor", "query": "Suitcases on top of a carrier onto of a vehicle.", "expected": ["000000312278.jpg"]}
+{"id": "coco-312586", "family": "coco-anchor", "query": "This is a picture of three bears in a field.", "expected": ["000000312586.jpg"]}
+{"id": "coco-313454", "family": "coco-anchor", "query": "A man standing at a podium at a USINDO luncheon ", "expected": ["000000313454.jpg"]}
+{"id": "coco-314182", "family": "coco-anchor", "query": "Four bowls of different eatables are kept on the slab.", "expected": ["000000314182.jpg"]}
+{"id": "coco-314251", "family": "coco-anchor", "query": "A parade of motorcycles is going through a group of tall trees.", "expected": ["000000314251.jpg"]}
+{"id": "coco-314264", "family": "coco-anchor", "query": "a man making a flower display in a vase on a wall", "expected": ["000000314264.jpg"]}
+{"id": "coco-315187", "family": "coco-anchor", "query": "an old passenger bus parked next to a walgreens ", "expected": ["000000315187.jpg"]}
+{"id": "coco-316404", "family": "coco-anchor", "query": "A pair of men with small mustaches dress as tennis players.", "expected": ["000000316404.jpg"]}
+{"id": "coco-317024", "family": "coco-anchor", "query": "A zebra is next to fences standing on white ground.", "expected": ["000000317024.jpg"]}
+{"id": "coco-319721", "family": "coco-anchor", "query": "A brown horse standing next to a woman in front of a house.", "expected": ["000000319721.jpg"]}
+{"id": "coco-321214", "family": "coco-anchor", "query": "A baby in plaid shirt eating a frosted cake.", "expected": ["000000321214.jpg"]}
+{"id": "coco-323709", "family": "coco-anchor", "query": "Large commercial cargo plane sits on tarmac next to radar equipment.", "expected": ["000000323709.jpg"]}
+{"id": "coco-323895", "family": "coco-anchor", "query": "A man in yellow shirt and black shorts playing a game of tennis.", "expected": ["000000323895.jpg"]}
+{"id": "coco-324818", "family": "coco-anchor", "query": "a couple of birds are standing on a branch", "expected": ["000000324818.jpg"]}
+{"id": "coco-326542", "family": "coco-anchor", "query": "there is a male skier going down a hill", "expected": ["000000326542.jpg"]}
+{"id": "coco-327617", "family": "coco-anchor", "query": "an old black and white photo of a tennis player", "expected": ["000000327617.jpg"]}
+{"id": "coco-327890", "family": "coco-anchor", "query": "There are some benches arranged together in an open park", "expected": ["000000327890.jpg"]}
+{"id": "coco-328683", "family": "coco-anchor", "query": "A parking meter decorated with different colors of paper. ", "expected": ["000000328683.jpg"]}
+{"id": "coco-330369", "family": "coco-anchor", "query": "A red and white boat floating along a river.", "expected": ["000000330369.jpg"]}
+{"id": "coco-330554", "family": "coco-anchor", "query": "Blender with portions of its contents spilled around it. ", "expected": ["000000330554.jpg"]}
+{"id": "coco-332318", "family": "coco-anchor", "query": "Cows lounge in a field with a mountain backdrop.", "expected": ["000000332318.jpg"]}
+{"id": "coco-332901", "family": "coco-anchor", "query": "a few animals that are in side a fence", "expected": ["000000332901.jpg"]}
+{"id": "coco-334417", "family": "coco-anchor", "query": "A man looks on as he finishes his meal", "expected": ["000000334417.jpg"]}
+{"id": "coco-335177", "family": "coco-anchor", "query": "A round intersection on a surburban street with one floor homes.", "expected": ["000000335177.jpg"]}
+{"id": "coco-335427", "family": "coco-anchor", "query": "A bowl filled with broccoli soup next to a spoon and fork.", "expected": ["000000335427.jpg"]}
+{"id": "coco-335954", "family": "coco-anchor", "query": "two cups filled with veggies and nuts ", "expected": ["000000335954.jpg"]}
+{"id": "coco-336309", "family": "coco-anchor", "query": "a large passenger airplane flying through a cloudy sky", "expected": ["000000336309.jpg"]}
+{"id": "coco-338624", "family": "coco-anchor", "query": "a man is walking his dog through the city", "expected": ["000000338624.jpg"]}
+{"id": "coco-340894", "family": "coco-anchor", "query": "Two computers are sitting on top of the desk.", "expected": ["000000340894.jpg"]}
+{"id": "coco-341719", "family": "coco-anchor", "query": "A group of people riding skis across a snow covered slope.", "expected": ["000000341719.jpg"]}
+{"id": "coco-341973", "family": "coco-anchor", "query": "Two girls pose for a photo holding doughnuts.", "expected": ["000000341973.jpg"]}
+{"id": "coco-342006", "family": "coco-anchor", "query": " a castle and the big ben clocktower next to a river ", "expected": ["000000342006.jpg"]}
+{"id": "coco-342128", "family": "coco-anchor", "query": "A man is holding a tennis racket while posing.", "expected": ["000000342128.jpg"]}
+{"id": "coco-344614", "family": "coco-anchor", "query": "A clock town sits in the middle of a city.", "expected": ["000000344614.jpg"]}
+{"id": "coco-344816", "family": "coco-anchor", "query": "The train engine is followed by a line of open cars.", "expected": ["000000344816.jpg"]}
+{"id": "coco-345356", "family": "coco-anchor", "query": "A man in a gray shirt holds his phone as he sits by a man in a white t-shirt.", "expected": ["000000345356.jpg"]}
+{"id": "coco-345469", "family": "coco-anchor", "query": "A spread of pastries and doughnuts available for purchase.", "expected": ["000000345469.jpg"]}
+{"id": "coco-347174", "family": "coco-anchor", "query": "A woman laying in bed  in her underwear.", "expected": ["000000347174.jpg"]}
+{"id": "coco-347664", "family": "coco-anchor", "query": "A herd of cattle walking across a sandy beach near the ocean.", "expected": ["000000347664.jpg"]}
+{"id": "coco-348012", "family": "coco-anchor", "query": "Scissors are resting on a roll of clear tape.", "expected": ["000000348012.jpg"]}
+{"id": "coco-348216", "family": "coco-anchor", "query": "Your guess is as good as mine as to what these objects are.", "expected": ["000000348216.jpg"]}
+{"id": "coco-349678", "family": "coco-anchor", "query": "A large tower with a clock on it advertising transportation via train.", "expected": ["000000349678.jpg"]}
+{"id": "coco-351530", "family": "coco-anchor", "query": "People seated on wooden chairs and a bicycle parked nearby.", "expected": ["000000351530.jpg"]}
+{"id": "coco-352491", "family": "coco-anchor", "query": "A train sitting idle in an empty train station", "expected": ["000000352491.jpg"]}
+{"id": "coco-354072", "family": "coco-anchor", "query": "A bathroom sink under a mirror next to a plant.", "expected": ["000000354072.jpg"]}
+{"id": "coco-355677", "family": "coco-anchor", "query": "a life guard station with a surf boar and a floatee ", "expected": ["000000355677.jpg"]}
+{"id": "coco-356125", "family": "coco-anchor", "query": "A elephant reaching out with some thing with its nose. ", "expected": ["000000356125.jpg"]}
+{"id": "coco-356432", "family": "coco-anchor", "query": "Picture of living room with modern furniture and decor", "expected": ["000000356432.jpg"]}
+{"id": "coco-357978", "family": "coco-anchor", "query": "The blonde woman in the red checked shirt is learning to use Wii Fit.", "expected": ["000000357978.jpg"]}
+{"id": "coco-360097", "family": "coco-anchor", "query": "A gate is near lots and lots of luggage that is all grouped together in different clusters.", "expected": ["000000360097.jpg"]}
+{"id": "coco-360943", "family": "coco-anchor", "query": "An orange cat sitting in front of a door to a house.", "expected": ["000000360943.jpg"]}
+{"id": "coco-361142", "family": "coco-anchor", "query": "A very tall building sitting along side of a street.", "expected": ["000000361142.jpg"]}
+{"id": "coco-363207", "family": "coco-anchor", "query": "A newly married couple sharing a piece of there wedding cake.", "expected": ["000000363207.jpg"]}
+{"id": "coco-363666", "family": "coco-anchor", "query": "a couple of people sitting around a table ", "expected": ["000000363666.jpg"]}
+{"id": "coco-363875", "family": "coco-anchor", "query": "A man that is sitting on a moped.", "expected": ["000000363875.jpg"]}
+{"id": "coco-364557", "family": "coco-anchor", "query": "After a long day surfing, this couple walks down the shoreline.", "expected": ["000000364557.jpg"]}
+{"id": "coco-365095", "family": "coco-anchor", "query": "A soccer player in the midst of kicking a soccer ball.", "expected": ["000000365095.jpg"]}
+{"id": "coco-365521", "family": "coco-anchor", "query": "A skateboarder performing a trick on a skateboard.", "expected": ["000000365521.jpg"]}
+{"id": "coco-365642", "family": "coco-anchor", "query": "A young attractive woman sitting on a toilette on the side of a street.", "expected": ["000000365642.jpg"]}
+{"id": "coco-366199", "family": "coco-anchor", "query": "A cat hides underneath the cover of blankets.", "expected": ["000000366199.jpg"]}
+{"id": "coco-366225", "family": "coco-anchor", "query": "Apple desktop computer with white keyboard, mouse and monitor on a desk.", "expected": ["000000366225.jpg"]}
+{"id": "coco-367082", "family": "coco-anchor", "query": "A black and tan dog sits in an easy chair near a window with a polka dot shade.", "expected": ["000000367082.jpg"]}
+{"id": "coco-368212", "family": "coco-anchor", "query": "Baby brushing teeth while sitting on a toilet.", "expected": ["000000368212.jpg"]}
+{"id": "coco-369370", "family": "coco-anchor", "query": "A sandwich on a plate served with garnish.", "expected": ["000000369370.jpg"]}
+{"id": "coco-369675", "family": "coco-anchor", "query": "A passenger train is sitting at a station.", "expected": ["000000369675.jpg"]}
+{"id": "coco-370270", "family": "coco-anchor", "query": "a person hitting a ball with a stick in a office.", "expected": ["000000370270.jpg"]}
+{"id": "coco-370813", "family": "coco-anchor", "query": "A skateboarder's airborne feet and skateboard near a curb", "expected": ["000000370813.jpg"]}
+{"id": "coco-375015", "family": "coco-anchor", "query": "A baby brown bear standing on top of a rock.", "expected": ["000000375015.jpg"]}
+{"id": "coco-376322", "family": "coco-anchor", "query": "A group of people are reading a menu at the table", "expected": ["000000376322.jpg"]}
+{"id": "coco-378515", "family": "coco-anchor", "query": "A man kneeling down over piles of bananas.", "expected": ["000000378515.jpg"]}
+{"id": "coco-380711", "family": "coco-anchor", "query": "There is a blurry photo of a surfer walking out of the water", "expected": ["000000380711.jpg"]}
+{"id": "coco-385029", "family": "coco-anchor", "query": "A person cutting a pizza next to a salad and bottles of wine on wooden table.", "expected": ["000000385029.jpg"]}
+{"id": "coco-392481", "family": "coco-anchor", "query": "A fighter jet plane ascending into the sky.", "expected": ["000000392481.jpg"]}
+{"id": "coco-396274", "family": "coco-anchor", "query": "A plant in a garden near a white building.", "expected": ["000000396274.jpg"]}
+{"id": "coco-399462", "family": "coco-anchor", "query": "A girl with a kite running in the grass.", "expected": ["000000399462.jpg"]}
+{"id": "coco-399655", "family": "coco-anchor", "query": "A small dog is laying on a couch with a shoe.", "expected": ["000000399655.jpg"]}
+{"id": "coco-400161", "family": "coco-anchor", "query": "A bunch of remotes that are in cloth holders.", "expected": ["000000400161.jpg"]}
+{"id": "coco-402118", "family": "coco-anchor", "query": "A person riding a snow board while flying through the air.", "expected": ["000000402118.jpg"]}
+{"id": "coco-403584", "family": "coco-anchor", "query": "Two people standing on a beach next to the ocean.", "expected": ["000000403584.jpg"]}
+{"id": "coco-405306", "family": "coco-anchor", "query": "this is a grey cat laying down on a bed", "expected": ["000000405306.jpg"]}
+{"id": "coco-406417", "family": "coco-anchor", "query": "three little kids that have different ties on", "expected": ["000000406417.jpg"]}
+{"id": "coco-407083", "family": "coco-anchor", "query": "A small dog is looking out a car window.", "expected": ["000000407083.jpg"]}
+{"id": "coco-408830", "family": "coco-anchor", "query": "a colorful motorcycle sitting next to a fence ", "expected": ["000000408830.jpg"]}
+{"id": "coco-410428", "family": "coco-anchor", "query": "A herd of sheep are grazing in a green field.", "expected": ["000000410428.jpg"]}
+{"id": "coco-410650", "family": "coco-anchor", "query": "A beautiful young woman swinging a tennis racquet on a tennis court.", "expected": ["000000410650.jpg"]}
+{"id": "coco-410878", "family": "coco-anchor", "query": "A parked motorcycle sitting on a dirty road.", "expected": ["000000410878.jpg"]}
+{"id": "coco-411817", "family": "coco-anchor", "query": "A group of people playing with interactive gaming units.", "expected": ["000000411817.jpg"]}
+{"id": "coco-411938", "family": "coco-anchor", "query": "A person holding a huge teddy bear while riding a bike in the street.", "expected": ["000000411938.jpg"]}
+{"id": "coco-412887", "family": "coco-anchor", "query": "Though not the smartest animals in the world, the cow still has a friendly face.", "expected": ["000000412887.jpg"]}
+{"id": "coco-415716", "family": "coco-anchor", "query": "A beige living room with a cabinet,flowers, lamp and armchair.", "expected": ["000000415716.jpg"]}
+{"id": "coco-416343", "family": "coco-anchor", "query": "A man and woman that are standing with a surfboard.", "expected": ["000000416343.jpg"]}
+{"id": "coco-416534", "family": "coco-anchor", "query": "A room with table, chair, tv monitor and stand", "expected": ["000000416534.jpg"]}
+{"id": "coco-417285", "family": "coco-anchor", "query": "A series of photos of two plates with different desserts and another plate with a cup of coffee.", "expected": ["000000417285.jpg"]}
+{"id": "coco-417608", "family": "coco-anchor", "query": "A cut in half sandwich sitting on top of a white plate.", "expected": ["000000417608.jpg"]}
+{"id": "coco-421757", "family": "coco-anchor", "query": "Two boats are floating on the river near the shore.", "expected": ["000000421757.jpg"]}
+{"id": "coco-421923", "family": "coco-anchor", "query": "a glass vase with some flowers coming out of it ", "expected": ["000000421923.jpg"]}
+{"id": "coco-422706", "family": "coco-anchor", "query": "People watching off the side of a cruise ship as a life boat is lowered.", "expected": ["000000422706.jpg"]}
+{"id": "coco-423229", "family": "coco-anchor", "query": "An old fashioned steam engine train traveling down railroad tracks.", "expected": ["000000423229.jpg"]}
+{"id": "coco-424721", "family": "coco-anchor", "query": "A frying pan filled with vegetables and apples.", "expected": ["000000424721.jpg"]}
+{"id": "coco-426166", "family": "coco-anchor", "query": "A light blue bicycle chained to a pole on the sidewalk in front of a red building.", "expected": ["000000426166.jpg"]}
+{"id": "coco-426297", "family": "coco-anchor", "query": "The zebra is wondering about the shadow that he sees.", "expected": ["000000426297.jpg"]}
+{"id": "coco-428218", "family": "coco-anchor", "query": "A couple of people standing on top of a green yard.", "expected": ["000000428218.jpg"]}
+{"id": "coco-429011", "family": "coco-anchor", "query": "Model of two cars with a man near a blue phonebooth.", "expected": ["000000429011.jpg"]}
+{"id": "coco-433515", "family": "coco-anchor", "query": "a large kite on a field of green grass ", "expected": ["000000433515.jpg"]}
+{"id": "coco-438226", "family": "coco-anchor", "query": "A sandwich on a plate cutin half next to pasta.", "expected": ["000000438226.jpg"]}
+{"id": "coco-438955", "family": "coco-anchor", "query": "a bunch of people that are skiing on some snow", "expected": ["000000438955.jpg"]}
+{"id": "coco-441491", "family": "coco-anchor", "query": "Three women are taking a bite out of the same piece of pizza.", "expected": ["000000441491.jpg"]}
+{"id": "coco-442463", "family": "coco-anchor", "query": "A kid is riding down the street on a skateboard.", "expected": ["000000442463.jpg"]}
+{"id": "coco-443303", "family": "coco-anchor", "query": "A cat laying on clothes that are in a suitcase. ", "expected": ["000000443303.jpg"]}
+{"id": "coco-443844", "family": "coco-anchor", "query": "A man riding a skateboard on top of a wooden bench.", "expected": ["000000443844.jpg"]}
+{"id": "coco-445658", "family": "coco-anchor", "query": "A family kitchen cluttered with items on the counters", "expected": ["000000445658.jpg"]}
+{"id": "coco-445792", "family": "coco-anchor", "query": "there is a woman sitting on a couch playing a video game", "expected": ["000000445792.jpg"]}
+{"id": "coco-446574", "family": "coco-anchor", "query": "A bathroom has a shower and toilet in it.", "expected": ["000000446574.jpg"]}
+{"id": "coco-448076", "family": "coco-anchor", "query": "Girl trying out a game at a trade show.", "expected": ["000000448076.jpg"]}
+{"id": "coco-448810", "family": "coco-anchor", "query": "A street sign with six different locations on it.", "expected": ["000000448810.jpg"]}
+{"id": "coco-449312", "family": "coco-anchor", "query": "A very nice cake dish with some pastries in it.", "expected": ["000000449312.jpg"]}
+{"id": "coco-449996", "family": "coco-anchor", "query": "Two planes in runway and another plane in the sky.", "expected": ["000000449996.jpg"]}
+{"id": "coco-450075", "family": "coco-anchor", "query": "A person helping a woman put on a tie. ", "expected": ["000000450075.jpg"]}
+{"id": "coco-451144", "family": "coco-anchor", "query": "a couple of people on skis sit on top of a snowy hill ", "expected": ["000000451144.jpg"]}
+{"id": "coco-451150", "family": "coco-anchor", "query": "Half a dozen donuts are sitting in a box.", "expected": ["000000451150.jpg"]}
+{"id": "coco-453302", "family": "coco-anchor", "query": "A kitchen that has a tile floor, a refrigerator, a microwave, and a toaster.", "expected": ["000000453302.jpg"]}
+{"id": "coco-454798", "family": "coco-anchor", "query": "there is a young boy that is riding a horse", "expected": ["000000454798.jpg"]}
+{"id": "coco-455267", "family": "coco-anchor", "query": "a wok on a stove cooking some food", "expected": ["000000455267.jpg"]}
+{"id": "coco-457559", "family": "coco-anchor", "query": "A group of young men playing a game of soccer.", "expected": ["000000457559.jpg"]}
+{"id": "coco-458790", "family": "coco-anchor", "query": "A view from the inside of a train from a side window.", "expected": ["000000458790.jpg"]}
+{"id": "coco-459396", "family": "coco-anchor", "query": "A brown cow grazing on a patch of lush green grass.", "expected": ["000000459396.jpg"]}
+{"id": "coco-460147", "family": "coco-anchor", "query": "A city street filled with lots of traffic and lined with buildings.", "expected": ["000000460147.jpg"]}
+{"id": "coco-460229", "family": "coco-anchor", "query": "A red traffic stop sign with a blank white sign below it.", "expected": ["000000460229.jpg"]}
+{"id": "coco-461009", "family": "coco-anchor", "query": "A man holding an apple between his fingers.", "expected": ["000000461009.jpg"]}
+{"id": "coco-461405", "family": "coco-anchor", "query": "A group of sheep in a grassy area with trees in the back ground.", "expected": ["000000461405.jpg"]}
+{"id": "coco-462576", "family": "coco-anchor", "query": "a plate of breakfast food sits on a table", "expected": ["000000462576.jpg"]}
+{"id": "coco-462728", "family": "coco-anchor", "query": "A man in the ocean with a dog on a surfboard.", "expected": ["000000462728.jpg"]}
+{"id": "coco-463618", "family": "coco-anchor", "query": "A woman holding a baby next to a bird cage.", "expected": ["000000463618.jpg"]}
+{"id": "coco-464476", "family": "coco-anchor", "query": "A laptop computer sitting on top of a table.", "expected": ["000000464476.jpg"]}
+{"id": "coco-468954", "family": "coco-anchor", "query": "A man with glasses on playing wii with a wii remote in his hand.", "expected": ["000000468954.jpg"]}
+{"id": "coco-471893", "family": "coco-anchor", "query": "an  image of two people playing video games", "expected": ["000000471893.jpg"]}
+{"id": "coco-474028", "family": "coco-anchor", "query": "a group of kids playing soccer in a field", "expected": ["000000474028.jpg"]}
+{"id": "coco-475223", "family": "coco-anchor", "query": "A bird standing next to a lot of tall grass.", "expected": ["000000475223.jpg"]}
+{"id": "coco-475572", "family": "coco-anchor", "query": "There are is a picture of a couple, a beany baby bear, and pot of grass on a mantle.", "expected": ["000000475572.jpg"]}
+{"id": "coco-476215", "family": "coco-anchor", "query": "A man standing behind two brown horses on a dirt field.", "expected": ["000000476215.jpg"]}
+{"id": "coco-476491", "family": "coco-anchor", "query": "an alley between two buildings with a sky in the background", "expected": ["000000476491.jpg"]}
+{"id": "coco-476810", "family": "coco-anchor", "query": "a cat is on a table next to a remote", "expected": ["000000476810.jpg"]}
+{"id": "coco-479099", "family": "coco-anchor", "query": "A tree standing in the middle of a grass circle.", "expected": ["000000479099.jpg"]}
+{"id": "coco-479126", "family": "coco-anchor", "query": "Two women sitting outside hanging out and smoking cigarettes.", "expected": ["000000479126.jpg"]}
+{"id": "coco-482100", "family": "coco-anchor", "query": "These toilets are being used outside as decor", "expected": ["000000482100.jpg"]}
+{"id": "coco-482319", "family": "coco-anchor", "query": "A man and women who are looking at a small child.", "expected": ["000000482319.jpg"]}
+{"id": "coco-482436", "family": "coco-anchor", "query": "The woman in the diner and the man looking into the window are making eye contact.", "expected": ["000000482436.jpg"]}
+{"id": "coco-482719", "family": "coco-anchor", "query": "The fruit is placed in a bowl out in the open to be eaten", "expected": ["000000482719.jpg"]}
+{"id": "coco-482970", "family": "coco-anchor", "query": "A laptop computer sitting on a desk with a speaker.", "expected": ["000000482970.jpg"]}
+{"id": "coco-483667", "family": "coco-anchor", "query": "a man wearing a top hat and a red tie ", "expected": ["000000483667.jpg"]}
+{"id": "coco-485480", "family": "coco-anchor", "query": "a man is holding a bat at a baseball game", "expected": ["000000485480.jpg"]}
+{"id": "coco-486438", "family": "coco-anchor", "query": "A plate of donuts with a person in the background.", "expected": ["000000486438.jpg"]}
+{"id": "coco-490515", "family": "coco-anchor", "query": "a person riding a snow board falling to the ground", "expected": ["000000490515.jpg"]}
+{"id": "coco-491216", "family": "coco-anchor", "query": "A cat walking through a kitchen by a eating tray.", "expected": ["000000491216.jpg"]}
+{"id": "coco-492077", "family": "coco-anchor", "query": "A line of people are riding bicycles on the street.", "expected": ["000000492077.jpg"]}
+{"id": "coco-492758", "family": "coco-anchor", "query": "An older person sitting in a living room chair near a walker.", "expected": ["000000492758.jpg"]}
+{"id": "coco-492968", "family": "coco-anchor", "query": "A snowboarder with black and white clothes finishing a run.", "expected": ["000000492968.jpg"]}
+{"id": "coco-496597", "family": "coco-anchor", "query": "Two people riding a small boat across a massive lake surrounded by mountains.", "expected": ["000000496597.jpg"]}
+{"id": "coco-500464", "family": "coco-anchor", "query": "Bathroom with a white tiled floor and sink.", "expected": ["000000500464.jpg"]}
+{"id": "coco-505169", "family": "coco-anchor", "query": "A toilet next to a chain shower stall in a bathroom.", "expected": ["000000505169.jpg"]}
+{"id": "coco-506656", "family": "coco-anchor", "query": "a guy standing in front of a few horses.", "expected": ["000000506656.jpg"]}
+{"id": "coco-507235", "family": "coco-anchor", "query": "well cooked food in a big bowl on a table", "expected": ["000000507235.jpg"]}
+{"id": "coco-508312", "family": "coco-anchor", "query": "A stove that has a light above it.", "expected": ["000000508312.jpg"]}
+{"id": "coco-508482", "family": "coco-anchor", "query": "The open doors looking into a subway from the station.", "expected": ["000000508482.jpg"]}
+{"id": "coco-509008", "family": "coco-anchor", "query": "a lime and green bus parked on a grass field parking lot.", "expected": ["000000509008.jpg"]}
+{"id": "coco-509014", "family": "coco-anchor", "query": "A group of people that are standing in the snow.", "expected": ["000000509014.jpg"]}
+{"id": "coco-509824", "family": "coco-anchor", "query": "a couch in a living room with three pillows", "expected": ["000000509824.jpg"]}
+{"id": "coco-512776", "family": "coco-anchor", "query": "a person standing next to a person getting ready to catch a ball", "expected": ["000000512776.jpg"]}
+{"id": "coco-512929", "family": "coco-anchor", "query": "A pair of girls are cooking in one pan together.", "expected": ["000000512929.jpg"]}
+{"id": "coco-514508", "family": "coco-anchor", "query": "A man in bowler hat and lab coat by people in a tv frame.", "expected": ["000000514508.jpg"]}
+{"id": "coco-515266", "family": "coco-anchor", "query": "A white truck parked next to a white trailer.", "expected": ["000000515266.jpg"]}
+{"id": "coco-516804", "family": "coco-anchor", "query": "A bus stop sign with a large building in the background.", "expected": ["000000516804.jpg"]}
+{"id": "coco-516871", "family": "coco-anchor", "query": "Several fruits and veggies are ready to be eaten. ", "expected": ["000000516871.jpg"]}
+{"id": "coco-517832", "family": "coco-anchor", "query": "A small black dog sitting in an orange checkered chair.", "expected": ["000000517832.jpg"]}
+{"id": "coco-519338", "family": "coco-anchor", "query": "A blue rusted train engine sitting on top of rail tracks.", "expected": ["000000519338.jpg"]}
+{"id": "coco-520264", "family": "coco-anchor", "query": "a man and woman standing side by side in a kitchen next to a window", "expected": ["000000520264.jpg"]}
+{"id": "coco-520531", "family": "coco-anchor", "query": "an image of a cat sitting on top of the desk area", "expected": ["000000520531.jpg"]}
+{"id": "coco-523194", "family": "coco-anchor", "query": "A fire hydrant on the side of a road.", "expected": ["000000523194.jpg"]}
+{"id": "coco-525083", "family": "coco-anchor", "query": "a view of a kitchen from across the room.", "expected": ["000000525083.jpg"]}
+{"id": "coco-525286", "family": "coco-anchor", "query": "A large clock  is on the wall where the paint is peeling.", "expected": ["000000525286.jpg"]}
+{"id": "coco-527427", "family": "coco-anchor", "query": "a female is talking on the phone and a laptop on a table", "expected": ["000000527427.jpg"]}
+{"id": "coco-529568", "family": "coco-anchor", "query": "A big fancy glass chandelier hanging in a small kitchen.", "expected": ["000000529568.jpg"]}
+{"id": "coco-530457", "family": "coco-anchor", "query": "A vase filled with red and orange flowers.", "expected": ["000000530457.jpg"]}
+{"id": "coco-531036", "family": "coco-anchor", "query": "the driver of a double decked bus standing outside", "expected": ["000000531036.jpg"]}
+{"id": "coco-532493", "family": "coco-anchor", "query": "A surfer on a white board riding a small wave.", "expected": ["000000532493.jpg"]}
+{"id": "coco-533493", "family": "coco-anchor", "query": "Three men celebrating some kind of personal victory.", "expected": ["000000533493.jpg"]}
+{"id": "coco-533958", "family": "coco-anchor", "query": "A white plate topped with a fried egg next to a salad.", "expected": ["000000533958.jpg"]}
+{"id": "coco-534394", "family": "coco-anchor", "query": "A herd of sheep moving up over a wall to a field from a sidewalk.", "expected": ["000000534394.jpg"]}
+{"id": "coco-537991", "family": "coco-anchor", "query": "a woman in a blue top with headphones and two cellphones", "expected": ["000000537991.jpg"]}
+{"id": "coco-540502", "family": "coco-anchor", "query": "A white refrigerator and a counter in a room.", "expected": ["000000540502.jpg"]}
+{"id": "coco-541055", "family": "coco-anchor", "query": "A group of people on the ski slope in their skis. ", "expected": ["000000541055.jpg"]}
+{"id": "coco-541291", "family": "coco-anchor", "query": "The old, dilapidated  bathroom has fallen into disrepair.", "expected": ["000000541291.jpg"]}
+{"id": "coco-542089", "family": "coco-anchor", "query": "a bathroom with a bath tub a sink and a mirror", "expected": ["000000542089.jpg"]}
+{"id": "coco-544444", "family": "coco-anchor", "query": "A person skis down a snowy hill. ", "expected": ["000000544444.jpg"]}
+{"id": "coco-545407", "family": "coco-anchor", "query": "A side view of a plane flying in the clear blue sky", "expected": ["000000545407.jpg"]}
+{"id": "coco-546826", "family": "coco-anchor", "query": "A pink and green marker, next to another object. ", "expected": ["000000546826.jpg"]}
+{"id": "coco-547886", "family": "coco-anchor", "query": "Four people on horses walking on beach next to water.", "expected": ["000000547886.jpg"]}
+{"id": "coco-551350", "family": "coco-anchor", "query": "The picnic table under the tree is empty of people.", "expected": ["000000551350.jpg"]}
+{"id": "coco-553669", "family": "coco-anchor", "query": "People sitting on benches in the park, and traffic in the street", "expected": ["000000553669.jpg"]}
+{"id": "coco-553731", "family": "coco-anchor", "query": "A clown talking on a  phone next to a building.", "expected": ["000000553731.jpg"]}
+{"id": "coco-554595", "family": "coco-anchor", "query": "A man laying on top of a sandy beach laying next to a surfboard.", "expected": ["000000554595.jpg"]}
+{"id": "coco-555012", "family": "coco-anchor", "query": "The roll of toilet paper beside the toilet is empty. ", "expected": ["000000555012.jpg"]}
+{"id": "coco-556498", "family": "coco-anchor", "query": "Two black signs that are on the side of a pole.", "expected": ["000000556498.jpg"]}
+{"id": "coco-556873", "family": "coco-anchor", "query": "A cake that is sitting in the grass.", "expected": ["000000556873.jpg"]}
+{"id": "coco-559543", "family": "coco-anchor", "query": "A little girl in a pink shirt holding a game controller.", "expected": ["000000559543.jpg"]}
+{"id": "coco-561256", "family": "coco-anchor", "query": "A woman wearing a hat & pink top takes a selfie in front of a bathroom mirror.", "expected": ["000000561256.jpg"]}
+{"id": "coco-564091", "family": "coco-anchor", "query": "A woman is sitting at her jewelry display and talking on the phone.", "expected": ["000000564091.jpg"]}
+{"id": "coco-565012", "family": "coco-anchor", "query": "a digitally manipulated image of cars on a highway at night in the city", "expected": ["000000565012.jpg"]}
+{"id": "coco-565469", "family": "coco-anchor", "query": "there is a very tall tower with a clock at the top", "expected": ["000000565469.jpg"]}
+{"id": "coco-565563", "family": "coco-anchor", "query": "Many cars are parked along the sidewalk of a narrow street.", "expected": ["000000565563.jpg"]}
+{"id": "coco-566923", "family": "coco-anchor", "query": "a person trying to open a fire hydrant ", "expected": ["000000566923.jpg"]}
+{"id": "coco-568213", "family": "coco-anchor", "query": "A couple of men standing on top of a field together.", "expected": ["000000568213.jpg"]}
+{"id": "coco-568290", "family": "coco-anchor", "query": "A red extra long bus driving down a stone covered walkway.", "expected": ["000000568290.jpg"]}
+{"id": "coco-568439", "family": "coco-anchor", "query": "A couple of double high buses that are in the street.", "expected": ["000000568439.jpg"]}
+{"id": "coco-568814", "family": "coco-anchor", "query": "A man with a bear sitting with his arms crossed and his tie over his left shoulder.", "expected": ["000000568814.jpg"]}
+{"id": "coco-570456", "family": "coco-anchor", "query": "A living room filled with furniture and a table.", "expected": ["000000570456.jpg"]}
+{"id": "coco-571943", "family": "coco-anchor", "query": "a pole with a street light and signs next to a bare tree", "expected": ["000000571943.jpg"]}
+{"id": "coco-572555", "family": "coco-anchor", "query": "A red, yellow and silver train traveling down train tracks.", "expected": ["000000572555.jpg"]}
+{"id": "coco-572956", "family": "coco-anchor", "query": "A row of motorcycles parked next to a building.", "expected": ["000000572956.jpg"]}
+{"id": "coco-575970", "family": "coco-anchor", "query": "The living room is nicely cleaned and organized.", "expected": ["000000575970.jpg"]}
+{"id": "coco-576052", "family": "coco-anchor", "query": "A female horse rider mounted near a body of water and mountains.", "expected": ["000000576052.jpg"]}
+{"id": "coco-577932", "family": "coco-anchor", "query": "A woman walking next to a man riding a pink bike.", "expected": ["000000577932.jpg"]}
+{"id": "coco-578500", "family": "coco-anchor", "query": "a living room that has some couches and tables in it", "expected": ["000000578500.jpg"]}
+{"id": "coco-579070", "family": "coco-anchor", "query": "A group of people sitting around a table. ", "expected": ["000000579070.jpg"]}
+{"id": "coco-579655", "family": "coco-anchor", "query": "A woman holding a phone in one hand up to her ear. ", "expected": ["000000579655.jpg"]}
+{"id": "coco-581482", "family": "coco-anchor", "query": "A fancy metal cloth is seen against huge barred windows at a stone train station.", "expected": ["000000581482.jpg"]}

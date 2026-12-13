@@ -557,10 +557,17 @@ static async Task<int> RunEvalAsync(IServiceProvider provider, string album, Par
         }
         var scored = pairs
             .Where(p => topFaces.ContainsKey(p.PhotoA) && topFaces.ContainsKey(p.PhotoB))
-            .Select(p => (p.Same, FaceMath.CosineSimilarity(topFaces[p.PhotoA], topFaces[p.PhotoB])))
+            .Select(p => (p.Same, Cosine: FaceMath.CosineSimilarity(topFaces[p.PhotoA], topFaces[p.PhotoB])))
             .ToList();
         if (scored.Count < pairs.Count)
             Console.Error.WriteLine($"skipped {pairs.Count - scored.Count} face pair(s) with missing faces");
+        if (Environment.GetEnvironmentVariable("PHOTOANALYZER_EVAL_VERBOSE") == "1")
+            foreach (var pair in pairs)
+            {
+                if (!topFaces.ContainsKey(pair.PhotoA) || !topFaces.ContainsKey(pair.PhotoB)) continue;
+                var cosine = FaceMath.CosineSimilarity(topFaces[pair.PhotoA], topFaces[pair.PhotoB]);
+                Console.Error.WriteLine($"pair {pair.PhotoA} vs {pair.PhotoB}: expect {pair.Same} got {cosine:F3} {(cosine >= FaceStageCodec.MatchThreshold == pair.Same ? "ok" : "WRONG")}");
+            }
         if (scored.Count > 0)
             facePairs = EvalProtocol.PairF1(scored, FaceStageCodec.MatchThreshold);
     }

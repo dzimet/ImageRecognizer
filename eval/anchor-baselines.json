@@ -1,0 +1,19 @@
+{
+  "Schema": 1,
+  "GeneratedUtc": "2026-12-13T19:35:37Z",
+  "Album": "testdata/coco-anchor",
+  "TextRecall": {
+    "Overall": 0.954,
+    "ByFamily": {
+      "coco-anchor": 0.954
+    },
+    "Queries": 500
+  },
+  "TagMatch": null,
+  "FacePairs": null,
+  "Models": {
+    "mobilenet": "mobilenetv2",
+    "faces": "buffalo_l",
+    "clip": "clip-vit-base-patch16"
+  }
+}

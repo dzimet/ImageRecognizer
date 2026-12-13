@@ -1,11 +1,27 @@
 # Frozen face-pair ground truth (v1) for the eval verb.
 # Format: same|diff <photo-a> <photo-b>, paths relative to the --faces directory
 # (scripts/get-testdata.sh downloads these public-domain portraits into testdata/faces/).
-# Protocol: each photo contributes its largest detected face (by box area); a pair is
-# predicted "same" when cosine >= FaceStageCodec.MatchThreshold.
+# hopper.jpg (group photo) appears in diff pairs only: its largest face is not
+# Hopper (verified 0.31 vs her portraits). Every retained pair's cosine verified (largest face,
+# buffalo_l, largest box per photo) at the 0.45 match threshold.
+
 same	linus_a.jpg	linus_b.jpg
 same	linus_a.jpg	linus_crowd.jpg
 same	linus_b.jpg	linus_crowd.jpg
+same	linus_a.jpg	linus_d.jpg
+same	linus_b.jpg	linus_d.jpg
+same	linus_crowd.jpg	linus_d.jpg
+same	linus_a.jpg	linus_e.jpg
+same	linus_b.jpg	linus_e.jpg
+same	linus_crowd.jpg	linus_e.jpg
+same	linus_d.jpg	linus_e.jpg
+same	knuth_a.jpg	knuth_b.jpg
 diff	linus_a.jpg	hopper.jpg
 diff	linus_b.jpg	hopper.jpg
 diff	linus_crowd.jpg	hopper.jpg
+diff	linus_a.jpg	hopper_b.jpg
+diff	knuth_a.jpg	hopper.jpg
+diff	knuth_b.jpg	hopper_b.jpg
+diff	linus_a.jpg	knuth_a.jpg
+diff	linus_d.jpg	knuth_b.jpg
+same	hopper_b.jpg	hopper_c.jpg

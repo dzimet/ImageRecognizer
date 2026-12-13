@@ -29,17 +29,25 @@ jobs:
     name: Full suite (downloaded, checksum-verified models)
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
       - name: Download models (scripts/get-model.sh verifies scripts/model-checksums.txt)
-        run: ./scripts/get-model.sh
+        run: |
+          retry() { local n=$1; shift; for i in $(seq 1 "$n"); do "$@" && return 0; [ "$i" -lt "$n" ] && { echo "attempt $i failed, retrying in 20s"; sleep 20; }; done; return 1; }
+          retry 3 ./scripts/get-model.sh
       - name: Test
         run: dotnet test PhotoAnalyzerTests/PhotoAnalyzerTests.csproj -c Release --nologo
       - name: Download test data (portraits + 400-photo sample album)
-        run: ./scripts/get-testdata.sh && python3 scripts/get_sample_dataset.py
+        run: |
+          retry() { local n=$1; shift; for i in $(seq 1 "$n"); do "$@" && return 0; [ "$i" -lt "$n" ] && { echo "attempt $i failed, retrying in 20s"; sleep 20; }; done; return 1; }
+          retry 3 ./scripts/get-testdata.sh
+          retry 3 python3 scripts/get_sample_dataset.py
       - name: Analyze sample album
         run: ./PhotoAnalyzerApp/bin/Release/net10.0/PhotoAnalyzerApp analyze testdata/sample
       - name: Eval (frozen v1 suite, gated on eval/baselines.json)
@@ -47,9 +55,25 @@ jobs:
           ./PhotoAnalyzerApp/bin/Release/net10.0/PhotoAnalyzerApp eval
           --album testdata/sample --faces testdata/faces
           --baseline eval/baselines.json --out eval/metrics-latest.json
+      - name: Cache COCO anchor images
+        uses: actions/cache@v4
+        with:
+          path: testdata/coco-anchor
+          key: coco-anchor-v1
+      - name: Download COCO anchor corpus (checksum-pinned zips, 500 images)
+        run: ./scripts/get-coco-anchor.sh
+      - name: Analyze COCO anchor
+        run: ./PhotoAnalyzerApp/bin/Release/net10.0/PhotoAnalyzerApp analyze testdata/coco-anchor
+      - name: Eval anchor (external corpus, gated on eval/anchor-baselines.json)
+        run: >
+          ./PhotoAnalyzerApp/bin/Release/net10.0/PhotoAnalyzerApp eval
+          --album testdata/coco-anchor --queries eval/coco-anchor-queries.jsonl
+          --baseline eval/anchor-baselines.json --out eval/anchor-metrics-latest.json
       - name: Upload metrics
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: eval-metrics
-          path: eval/metrics-latest.json
+          path: |
+            eval/metrics-latest.json
+            eval/anchor-metrics-latest.json
