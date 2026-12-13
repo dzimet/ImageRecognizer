@@ -47,6 +47,7 @@ return parsed.Verb switch
     "enroll" => await RunEnrollAsync(provider, parsed),
     "search" => await RunSearchAsync(provider, parsed),
     "find-similar" => RunFindSimilar(provider, parsed),
+    "dedup" => RunDedupe(provider, parsed),
     "review" => RunReview(provider, parsed),
     "label" => RunLabel(provider, parsed),
     "eval" => await RunEvalAsync(provider, album, parsed),
@@ -424,6 +425,95 @@ static int RunFindSimilar(IServiceProvider provider, ParseResult options)
     foreach (var (path, similarity) in ranked)
         Console.WriteLine($"{similarity:F3}  {path}");
     Console.WriteLine($"Found {ranked.Count} photo(s) similar to {options.PhotoPaths[0]}.");
+    return 0;
+}
+
+static int RunDedupe(IServiceProvider provider, ParseResult options)
+{
+    const double ClipNearDuplicateCosine = 0.95;
+    const int ComboHashDistance = 20;
+    const double ComboClipCosine = 0.92;
+
+    var repository = provider.GetRequiredService<IPhotoRepository>();
+    var paths = repository.EnumerateImages(options.AlbumDirectory!).Select(PhotoKeys.Normalize).ToList();
+    if (paths.Count < 2)
+    {
+        Console.Error.WriteLine("need at least two photos in the album.");
+        return 1;
+    }
+
+    var hashes = new List<ulong>();
+    foreach (var path in paths)
+    {
+        try
+        {
+            hashes.Add(PerceptualHash.DHashFile(path));
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"skipped {path}: {ex.Message}");
+            hashes.Add(0);
+        }
+    }
+
+    var embeddings = provider.GetRequiredService<IImageEmbeddings>();
+    var vectors = embeddings.GetAll(ClipImageEmbedder.ModelVersion);
+
+    var grouper = new DedupGrouper(paths.Count);
+    var pairs = new List<(int I, int J, int Distance, double? Similarity)>();
+    for (var i = 0; i < paths.Count; i++)
+    {
+        for (var j = i + 1; j < paths.Count; j++)
+        {
+            var distance = PerceptualHash.Hamming(hashes[i], hashes[j]);
+            double? similarity = null;
+            if (vectors.TryGetValue(paths[i], out var va) && vectors.TryGetValue(paths[j], out var vb))
+                similarity = FaceMath.CosineSimilarity(va, vb);
+            var near = distance <= options.MaxHashDistance
+                || similarity >= ClipNearDuplicateCosine
+                || (distance <= ComboHashDistance && similarity >= ComboClipCosine);
+            if (!near) continue;
+            pairs.Add((i, j, distance, similarity));
+            grouper.Union(i, j);
+        }
+    }
+
+    var groups = grouper.Groups().Select(g =>
+    {
+        var maxDistance = 0;
+        double? minSimilarity = null;
+        foreach (var (pi, pj, distance, similarity) in pairs)
+        {
+            if (!g.Contains(pi) || !g.Contains(pj)) continue;
+            maxDistance = Math.Max(maxDistance, distance);
+            if (similarity != null) minSimilarity = minSimilarity == null ? similarity : Math.Min(minSimilarity.Value, similarity.Value);
+        }
+        var groupPaths = g.Select(idx => paths[idx]).OrderBy(x => x, StringComparer.Ordinal).ToList();
+        return new DedupGroupDto(maxDistance, minSimilarity == null ? null : MachineOutput.Round(minSimilarity.Value), groupPaths);
+    }).ToList();
+
+    if (options.Json)
+    {
+        Console.WriteLine(MachineOutput.ToJson(MachineOutput.Dedup(
+            PhotoKeys.Normalize(options.AlbumDirectory!), options.MaxHashDistance, ClipNearDuplicateCosine,
+            groups, paths.Count)));
+        return 0;
+    }
+
+    if (groups.Count == 0)
+    {
+        Console.WriteLine($"No near-duplicate groups found among {paths.Count} photo(s).");
+        return 0;
+    }
+    for (var g = 0; g < groups.Count; g++)
+    {
+        var group = groups[g];
+        var sim = group.ClipSimilarity == null ? "" : $", clip {group.ClipSimilarity:F3}";
+        Console.WriteLine($"group {g + 1}: {group.Paths.Count} photo(s), max hash distance {group.HashDistance}{sim}");
+        foreach (var path in group.Paths)
+            Console.WriteLine($"  {path}");
+    }
+    Console.WriteLine($"Found {groups.Count} near-duplicate group(s) covering {groups.Sum(x => x.Paths.Count)} of {paths.Count} photo(s).");
     return 0;
 }
 

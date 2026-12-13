@@ -53,6 +53,21 @@ namespace PhotoAnalyzer
         int Total,
         IReadOnlyList<ReviewClusterDto> Clusters);
 
+    public sealed record DedupGroupDto(
+        int HashDistance,
+        double? ClipSimilarity,
+        IReadOnlyList<string> Paths);
+
+    public sealed record DedupPayload(
+        int Schema,
+        string Verb,
+        string Album,
+        int MaxHashDistance,
+        double MinClipSimilarity,
+        int GroupCount,
+        int PhotoCount,
+        IReadOnlyList<DedupGroupDto> Groups);
+
     public static class MachineOutput
     {
         public const int Schema = 1;
@@ -73,6 +88,10 @@ namespace PhotoAnalyzer
             IEnumerable<(string Path, double Score)> results) =>
             new(Schema, "find-similar", album, photo, results.Count(),
                 results.Select(r => new ScoredPathDto(r.Path, Round(r.Score))).ToList());
+
+        public static DedupPayload Dedup(string album, int maxHashDistance, double minClipSimilarity,
+            IReadOnlyList<DedupGroupDto> groups, int photoCount) =>
+            new(Schema, "dedup", album, maxHashDistance, minClipSimilarity, groups.Count, photoCount, groups);
 
         public static EnrollPayload Enroll(string album, string person,
             IEnumerable<EnrollPhotoDto> results)

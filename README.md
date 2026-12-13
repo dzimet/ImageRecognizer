@@ -18,6 +18,15 @@ release archives.
     scripts/get-model.sh
     dotnet build PhotoAnalyzerApp -c Release
 
+## Near-duplicate detection
+`dedup` groups visually similar photos using a perceptual hash (dHash) plus
+CLIP embeddings. The default thresholds suit burst/clone cleanup:
+
+    PhotoAnalyzerApp dedup --album <dir> [--max-distance N] [--json]
+
+Groups are printed with the worst intra-group hash distance and best CLIP
+similarity, so borderline groups can be judged at a glance.
+
 ## Date & place search
 `analyze` extracts EXIF (taken-at, GPS, camera) into `<album>/faces.db`.
 `search` then filters any mode — `--person`, `--text`, or metadata-only:
