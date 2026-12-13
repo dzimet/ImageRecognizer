@@ -74,6 +74,25 @@ public class ClipConceptTaggerTests
         Assert.Contains("animal", vocab);
     }
 
+    [Theory]
+    [InlineData(0.0, 0.11)]
+    [InlineData(0.30, 0.26)]
+    [InlineData(1.0, 0.61)]
+    public void MinScoreMapsToCosineFloor(double minScore, double expectedFloor)
+    {
+        Assert.Equal(expectedFloor, ClipConceptTagger.FloorForMinScore(minScore), 3);
+    }
+
+    [Theory]
+    [InlineData(0.26, 0.30)]
+    [InlineData(0.36, 0.50)]
+    [InlineData(0.05, 0.0)]
+    [InlineData(0.9, 1.0)]
+    public void CosineMapsToDisplayConfidence(double cosine, double expected)
+    {
+        Assert.Equal(expected, ClipConceptTagger.DisplayConfidence(cosine), 3);
+    }
+
     [Fact]
     public void FloatByteRoundtripPreservesValues()
     {

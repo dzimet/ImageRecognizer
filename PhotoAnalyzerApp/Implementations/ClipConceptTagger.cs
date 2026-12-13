@@ -102,6 +102,15 @@ namespace PhotoAnalyzer.Implementations
                 .ToList();
         }
 
+        public const double CosineFloorBase = 0.11;
+        public const double CosineFloorSlope = 0.5;
+
+        public static double FloorForMinScore(double minScore) =>
+            CosineFloorBase + Math.Clamp(minScore, 0.0, 1.0) * CosineFloorSlope;
+
+        public static double DisplayConfidence(double cosine) =>
+            Math.Clamp((cosine - CosineFloorBase) / CosineFloorSlope, 0.0, 1.0);
+
         public int Count => _concepts.Count;
 
         public async Task PrepareAsync(IProgress<string>? progress = null, IReadOnlyList<string>? concepts = null)

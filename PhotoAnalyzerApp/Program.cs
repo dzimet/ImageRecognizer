@@ -57,6 +57,7 @@ return parsed.Verb switch
 
 static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album, ParseResult options)
 {
+    const string ConceptSceneModelVersion = "clip-concepts-v1";
     var repository = provider.GetRequiredService<IPhotoRepository>();
     var analyzer = provider.GetRequiredService<IImageAnalyzer>();
     var generator = provider.GetRequiredService<IDescriptionGenerator>();
@@ -110,6 +111,22 @@ static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album, 
 
     const double faceThreshold = FaceStageCodec.MatchThreshold;
     var sceneParams = options.MinScore.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+
+    ClipConceptTagger? conceptTagger = null;
+    var conceptsUnavailable = false;
+    IClipTextEmbedder? conceptTextEmbedder = null;
+    if (clipEmbedder != null && clipStore != null)
+    {
+        try
+        {
+            conceptTextEmbedder = provider.GetRequiredService<IClipTextEmbedder>();
+        }
+        catch (Exception ex)
+        {
+            conceptTextEmbedder = null;
+            Console.Error.WriteLine($"note: concept tags unavailable ({ex.Message})");
+        }
+    }
     var analyzed = 0;
     var facesRecomputed = 0;
     var clipComputed = 0;
@@ -141,8 +158,54 @@ static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album, 
             }
         }
 
+        var clipRan = false;
+        float[]? clipVector = null;
+        if (clipEmbedder != null && clipStore != null)
+        {
+            try
+            {
+                clipVector = options.Force ? null
+                    : clipStore.Get(key, ClipImageEmbedder.ModelVersion, info.LastWriteTimeUtc, info.Length);
+                if (clipVector == null)
+                {
+                    clipVector = await clipEmbedder.EmbedAsync(image);
+                    clipStore.Upsert(key, ClipImageEmbedder.ModelVersion, info.LastWriteTimeUtc, info.Length, clipVector);
+                    clipRan = true;
+                    clipComputed++;
+                }
+            }
+            catch (Exception ex)
+            {
+                clipVector = null;
+                Console.Error.WriteLine($"{image}: clip stage failed: {ex.Message}");
+            }
+        }
+
+        if (clipEmbedder != null && clipStore != null && conceptTagger == null && !conceptsUnavailable)
+        {
+            try
+            {
+                conceptTagger = new ClipConceptTagger(conceptTextEmbedder!, Path.Combine(album, "faces.db"));
+                Console.Error.WriteLine("building concept vocabulary embeddings (one-time, ~4 minutes)...");
+                await conceptTagger.PrepareAsync(new Progress<string>(m => Console.Error.WriteLine(m)));
+            }
+            catch (Exception ex)
+            {
+                conceptTagger?.Dispose();
+                conceptTagger = null;
+                conceptsUnavailable = true;
+                Console.Error.WriteLine($"note: concept tags disabled ({ex.Message}); using MobileNetV2 tags");
+            }
+        }
+
+        var conceptsActive = conceptTagger != null && clipVector != null;
+        var sceneModel = conceptsActive ? ConceptSceneModelVersion : LocalOnnxImageAnalyzer.ModelVersion;
+        var sceneParamsHash = conceptsActive
+            ? $"{sceneParams}|concepts-v1"
+            : sceneParams;
+
         var sceneCached = options.Force ? null
-            : cache.Get(key, SqliteStageCache.SceneStage, LocalOnnxImageAnalyzer.ModelVersion, sceneParams, info.LastWriteTimeUtc, info.Length);
+            : cache.Get(key, SqliteStageCache.SceneStage, sceneModel, sceneParamsHash, info.LastWriteTimeUtc, info.Length);
 
         string description;
         if (sceneCached != null)
@@ -153,9 +216,19 @@ static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album, 
         {
             try
             {
-                var result = await analyzer.AnalyzeAsync(image);
-                result = TagFilter.ApplyScoreFloor(result, options.MinScore);
-                description = generator.GenerateDescription(result);
+                if (conceptsActive)
+                {
+                    var tags = conceptTagger!.Classify(clipVector!, 5, ClipConceptTagger.FloorForMinScore(options.MinScore))
+                        .Select(t => new PhotoAnalyzer.Models.Tag(t.Name, ClipConceptTagger.DisplayConfidence(t.Confidence)))
+                        .ToList();
+                    description = generator.GenerateDescription(new PhotoAnalyzer.Models.ImageAnalysisResult(image, tags));
+                }
+                else
+                {
+                    var result = await analyzer.AnalyzeAsync(image);
+                    result = TagFilter.ApplyScoreFloor(result, options.MinScore);
+                    description = generator.GenerateDescription(result);
+                }
             }
             catch (Exception ex)
             {
@@ -163,8 +236,9 @@ static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album, 
                 Console.Error.WriteLine($"{image}: analysis failed: {ex.Message}");
                 continue;
             }
-            cache.Store(key, SqliteStageCache.SceneStage, LocalOnnxImageAnalyzer.ModelVersion, sceneParams, info.LastWriteTimeUtc, info.Length, description);
+            cache.Store(key, SqliteStageCache.SceneStage, sceneModel, sceneParamsHash, info.LastWriteTimeUtc, info.Length, description);
         }
+
 
         var facesRan = false;
         if (faceAnalyzer != null && faceRepository != null)
@@ -205,29 +279,12 @@ static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album, 
             }
         }
 
-        var clipRan = false;
-        if (clipEmbedder != null && clipStore != null)
-        {
-            try
-            {
-                if (options.Force || clipStore.Get(key, ClipImageEmbedder.ModelVersion, info.LastWriteTimeUtc, info.Length) == null)
-                {
-                    var embedding = await clipEmbedder.EmbedAsync(image);
-                    clipStore.Upsert(key, ClipImageEmbedder.ModelVersion, info.LastWriteTimeUtc, info.Length, embedding);
-                    clipRan = true;
-                    clipComputed++;
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"{image}: clip stage failed: {ex.Message}");
-            }
-        }
-
         await ui.ShowAsync(image, description);
         if (sceneCached == null) analyzed++;
         else if (!facesRan && !clipRan) upToDate++;
     }
+
+    conceptTagger?.Dispose();
 
     Console.WriteLine($"Done. Analyzed {analyzed} scene(s), recomputed {facesRecomputed} faces-stage(s), {clipComputed} clip-embedding(s), up-to-date {upToDate}, {failures} failure(s).");
 
@@ -689,11 +746,31 @@ static async Task<int> RunEvalAsync(IServiceProvider provider, string album, Par
 
     TagMatchMetrics? tagMatch = null;
     var metadataPath = Path.Combine(album, "metadata.jsonl");
+    var evalClipVectors = provider.GetRequiredService<IImageEmbeddings>().GetAll(ClipImageEmbedder.ModelVersion);
+    var evalUseConcepts = evalClipVectors.Count > 0;
+    if (evalUseConcepts)
+        Console.Error.WriteLine("tag metric source: clip-concepts-v1 (active description path)");
     if (File.Exists(metadataPath))
     {
         var aliasPath = Path.Combine("eval", "tag-aliases-v1.txt");
         var aliases = EvalProtocol.LoadAliasMap(aliasPath);
         var analyzer = provider.GetRequiredService<IImageAnalyzer>();
+        ClipConceptTagger? evalTagger = null;
+        if (evalUseConcepts)
+        {
+            try
+            {
+                evalTagger = new ClipConceptTagger(provider.GetRequiredService<IClipTextEmbedder>(), Path.Combine(album, "faces.db"));
+                await evalTagger.PrepareAsync(new Progress<string>(m => Console.Error.WriteLine(m)));
+            }
+            catch (Exception ex)
+            {
+                evalTagger?.Dispose();
+                evalTagger = null;
+                evalUseConcepts = false;
+                Console.Error.WriteLine($"note: falling back to MobileNetV2 tag metric ({ex.Message})");
+            }
+        }
         var perPhoto = new List<(IReadOnlyList<string> Gold, IReadOnlyList<string> Predicted)>();
         foreach (var line in File.ReadLines(metadataPath))
         {
@@ -702,15 +779,27 @@ static async Task<int> RunEvalAsync(IServiceProvider provider, string album, Par
             var file = doc.RootElement.GetProperty("file").GetString()!;
             var imagePath = Path.Combine(album, file);
             if (!File.Exists(imagePath)) continue;
-            var result = TagFilter.ApplyScoreFloor(await analyzer.AnalyzeAsync(imagePath), CommandLineOptions.DefaultMinScore);
+            IReadOnlyList<string> predicted;
+            if (evalTagger != null && evalClipVectors.TryGetValue(PhotoKeys.Normalize(imagePath), out var photoVector))
+            {
+                predicted = evalTagger
+                    .Classify(photoVector, 5, ClipConceptTagger.FloorForMinScore(CommandLineOptions.DefaultMinScore))
+                    .Select(t => t.Name).ToList();
+            }
+            else
+            {
+                var result = TagFilter.ApplyScoreFloor(await analyzer.AnalyzeAsync(imagePath), CommandLineOptions.DefaultMinScore);
+                predicted = result.Tags.Select(t => t.Name).ToList();
+            }
             var gold = doc.RootElement.GetProperty("keywords").GetString()!
                 .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Where(k => k.Length >= 2)
                 .ToList();
             if (gold.Count == 0) continue;
-            perPhoto.Add((gold, result.Tags.Select(t => t.Name).ToList()));
+            perPhoto.Add((gold, predicted));
         }
         if (perPhoto.Count > 0) tagMatch = EvalProtocol.EvaluateTagMatches(perPhoto, aliases);
+        evalTagger?.Dispose();
     }
     else
     {
@@ -718,53 +807,6 @@ static async Task<int> RunEvalAsync(IServiceProvider provider, string album, Par
     }
 
     TagMatchMetrics? conceptTagMatch = null;
-    if (options.ConceptTags && File.Exists(metadataPath))
-    {
-        var clipVectors = provider.GetRequiredService<IImageEmbeddings>().GetAll(ClipImageEmbedder.ModelVersion);
-        if (clipVectors.Count == 0)
-        {
-            Console.Error.WriteLine("no CLIP embeddings; run analyze before eval --concepts.");
-        }
-        else
-        {
-            try
-            {
-                var conceptTextEmbedder = provider.GetRequiredService<IClipTextEmbedder>();
-                using var tagger = new ClipConceptTagger(conceptTextEmbedder, Path.Combine(album, "faces.db"));
-                Console.Error.WriteLine($"building concept vocabulary embeddings (one-time, {ClipConceptTagger.LoadVocabulary().Count} concepts)...");
-                await tagger.PrepareAsync(new Progress<string>(msg => Console.Error.WriteLine(msg)));
-                var perConceptPhoto = new List<(IReadOnlyList<string> Gold, IReadOnlyList<string> Predicted)>();
-                var seenConcepts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                foreach (var line in File.ReadLines(metadataPath))
-                {
-                    if (line.Trim().Length == 0) continue;
-                    using var doc = System.Text.Json.JsonDocument.Parse(line);
-                    var file = doc.RootElement.GetProperty("file").GetString()!;
-                    var key = PhotoKeys.Normalize(Path.Combine(album, file));
-                    if (!clipVectors.TryGetValue(key, out var vec)) continue;
-                    var gold = doc.RootElement.GetProperty("keywords").GetString()!
-                        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                        .Where(k => k.Length >= 2)
-                        .ToList();
-                    if (gold.Count == 0) continue;
-                    var predicted = tagger.Classify(vec);
-                    foreach (var t in predicted) seenConcepts.Add(t.Name);
-                    perConceptPhoto.Add((gold, predicted.Select(t => t.Name).ToList()));
-                }
-                if (perConceptPhoto.Count > 0)
-                {
-                    var aliasPath2 = Path.Combine("eval", "tag-aliases-v1.txt");
-                    var aliases2 = EvalProtocol.LoadAliasMap(aliasPath2);
-                    conceptTagMatch = EvalProtocol.EvaluateTagMatches(perConceptPhoto, aliases2);
-                    Console.Error.WriteLine($"concept coverage: {seenConcepts.Count} distinct tags fired over {perConceptPhoto.Count} photos");
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"concept classifier failed: {ex.Message}");
-            }
-        }
-    }
 
     FacePairMetrics? facePairs = null;
     if (options.FacesDir != null)
@@ -829,8 +871,6 @@ static async Task<int> RunEvalAsync(IServiceProvider provider, string album, Par
     Console.WriteLine($"text recall@10: {textRecall.Overall:F3}  ({string.Join(", ", textRecall.ByFamily.Select(f => $"{f.Key} {f.Value:F3}"))})");
     if (tagMatch != null)
         Console.WriteLine($"tag hit rate: {tagMatch.HitRate:F3}  (precision {tagMatch.Precision:F3} over {tagMatch.Photos} photos)");
-    if (conceptTagMatch != null)
-        Console.WriteLine($"concept tag hit rate: {conceptTagMatch.HitRate:F3}  (precision {conceptTagMatch.Precision:F3} over {conceptTagMatch.Photos} photos)");
     if (facePairs != null)
         Console.WriteLine($"face pair F1: {facePairs.F1:F3}  (P {facePairs.Precision:F3} R {facePairs.Recall:F3}, {facePairs.Pairs} pairs @ {facePairs.Threshold})");
 
