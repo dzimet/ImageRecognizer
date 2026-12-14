@@ -74,6 +74,31 @@ public class PeopleCatalogTests : IDisposable
     }
 
     [Fact]
+    public void GetCatalogSummarizesTemplatesAliasesAndSourceAlbums()
+    {
+        _catalog.Enroll("carol", "/photos/xyz", "r1", EmbA);
+        _catalog.Enroll("carol", "/photos/abc", "r2", EmbB);
+        _catalog.Enroll("carol", "/photos/abc", "r3", EmbA2);
+        _catalog.Enroll("bob", "/photos/abc", "r4", EmbB);
+        _catalog.SetAliases("carol", "cc, Carrie");
+
+        var rows = _catalog.GetCatalog();
+        Assert.Equal(new[] { "bob", "carol" }, rows.Select(r => r.Name).ToArray());
+
+        var bob = rows[0];
+        Assert.Equal(1, bob.Templates);
+        Assert.Equal(new[] { PhotoKeys.Normalize("/photos/abc") }, bob.SourceAlbums);
+        Assert.Empty(bob.Aliases);
+
+        var carol = rows[1];
+        Assert.Equal(3, carol.Templates);
+        Assert.Equal(
+            new[] { PhotoKeys.Normalize("/photos/abc"), PhotoKeys.Normalize("/photos/xyz") }.OrderBy(x => x).ToArray(),
+            carol.SourceAlbums.OrderBy(x => x).ToArray());
+        Assert.Equal(new[] { "cc", "Carrie" }, carol.Aliases);
+    }
+
+    [Fact]
     public void RepathRewritesProvenancePrefixes()
     {
         var old = Path.Combine(Path.GetTempPath(), "oldalb");

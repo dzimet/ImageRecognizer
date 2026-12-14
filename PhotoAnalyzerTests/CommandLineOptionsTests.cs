@@ -301,4 +301,20 @@ public class CommandLineOptionsTests
         Assert.Equal("/new", ok.RepathTo);
         Assert.Null(ok.AlbumDirectory);
     }
+
+    [Fact]
+    public void PeopleVerbParsesWithOptionalPeopleDbAndJson()
+    {
+        var ok = CommandLineOptions.Parse(new[] { "people", "--people-db", "/c.db", "--json" });
+        Assert.Null(ok.Error);
+        Assert.Equal("people", ok.Verb);
+        Assert.Equal("/c.db", ok.PeopleDbPath);
+        Assert.True(ok.Json);
+
+        // bare `people` parses: the catalog path may come from PHOTOANALYZER_PEOPLE_DB
+        Assert.Null(CommandLineOptions.Parse(new[] { "people" }).Error);
+
+        // takes no photo paths
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "people", "extra.jpg" }).Error);
+    }
 }

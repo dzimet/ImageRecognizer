@@ -78,6 +78,19 @@ namespace PhotoAnalyzer
         int Count,
         IReadOnlyList<AuditPhotoDto> Photos);
 
+    public sealed record PeopleEntryDto(
+        string Name,
+        IReadOnlyList<string> Aliases,
+        int Templates,
+        IReadOnlyList<string> SourceAlbums);
+
+    public sealed record PeoplePayload(
+        int Schema,
+        string Verb,
+        string Catalog,
+        int Count,
+        IReadOnlyList<PeopleEntryDto> People);
+
     public static class MachineOutput
     {
         public const int Schema = 1;

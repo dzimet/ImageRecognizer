@@ -17,6 +17,7 @@ namespace PhotoAnalyzer
     [JsonSerializable(typeof(ReviewPayload))]
     [JsonSerializable(typeof(DedupPayload))]
     [JsonSerializable(typeof(AuditPayload))]
+    [JsonSerializable(typeof(PeoplePayload))]
     internal partial class AppJsonContext : JsonSerializerContext
     {
     }

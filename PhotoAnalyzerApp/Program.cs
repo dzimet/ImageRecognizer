@@ -20,6 +20,10 @@ if (parsed.Error != null)
 
 if (parsed.Verb == "people-import") return RunPeopleImport(parsed);
 if (parsed.Verb == "people-repath") return RunPeopleRepath(parsed);
+if (parsed.Verb == "people")
+    return RunPeople(parsed.PeopleDbPath ??
+        (Environment.GetEnvironmentVariable("PHOTOANALYZER_PEOPLE_DB") is { Length: > 0 } peopleDbEnv2 ? peopleDbEnv2 : null),
+        parsed.Json);
 
 var peopleDbPath = parsed.PeopleDbPath ??
     (Environment.GetEnvironmentVariable("PHOTOANALYZER_PEOPLE_DB") is { Length: > 0 } peopleDbEnv ? peopleDbEnv : null);
@@ -1107,5 +1111,44 @@ static int RunPeopleRepath(ParseResult options)
     }
 
     Console.WriteLine($"re-pathed {catalogRows} catalog template(s) and {albumRows} album row(s): {options.RepathFrom} -> {options.RepathTo}");
+    return 0;
+}
+
+static int RunPeople(string? peopleDbPath, bool json)
+{
+    if (peopleDbPath == null)
+    {
+        Console.Error.WriteLine("people requires --people-db <path> (or PHOTOANALYZER_PEOPLE_DB).");
+        return 1;
+    }
+
+    var entries = new List<PeopleEntryDto>();
+    if (File.Exists(peopleDbPath))
+    {
+        using var catalog = new PeopleCatalog(peopleDbPath);
+        foreach (var p in catalog.GetCatalog())
+            entries.Add(new PeopleEntryDto(p.Name, p.Aliases, p.Templates, p.SourceAlbums));
+    }
+
+    if (json)
+    {
+        Console.WriteLine(MachineOutput.ToJson(
+            new PeoplePayload(MachineOutput.Schema, "people", peopleDbPath, entries.Count, entries)));
+        return 0;
+    }
+
+    Console.WriteLine($"people catalog: {peopleDbPath}");
+    if (entries.Count == 0)
+    {
+        Console.WriteLine(File.Exists(peopleDbPath) ? "no people enrolled." : "no catalog yet (nothing enrolled).");
+        return 0;
+    }
+    foreach (var e in entries)
+    {
+        var aliasPart = e.Aliases.Count > 0 ? $" ({string.Join(", ", e.Aliases)})" : "";
+        var albumPart = e.SourceAlbums.Count > 0 ? string.Join(", ", e.SourceAlbums) : "-";
+        Console.WriteLine($"  {e.Name}{aliasPart}  templates={e.Templates}  albums={albumPart}");
+    }
+    Console.WriteLine($"{entries.Count} person(s).");
     return 0;
 }

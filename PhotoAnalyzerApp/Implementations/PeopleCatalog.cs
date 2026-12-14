@@ -10,6 +10,12 @@ namespace PhotoAnalyzer.Implementations
 {
     public sealed record CatalogPerson(string Name, IReadOnlyList<string> Aliases);
 
+    public sealed record CatalogPersonDetail(
+        string Name,
+        IReadOnlyList<string> Aliases,
+        int Templates,
+        IReadOnlyList<string> SourceAlbums);
+
     // Central people catalog (ADR-0001): the only place person labels are
     // written. Holds canonical person identities and their portrait-of-record
     // template embeddings WITH provenance (source album + face ref). Album
@@ -87,6 +93,35 @@ namespace PhotoAnalyzer.Implementations
                 var aliases = reader.GetString(1)
                     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
                 people.Add(new CatalogPerson(reader.GetString(0), aliases));
+            }
+            return people;
+        }
+
+        // Read-only catalog view for the `people` inspection verb: identity,
+        // aliases, portrait-of-record count, and the distinct albums those
+        // portraits came from (cross-album provenance). Never mutates the DB.
+        public IReadOnlyList<CatalogPersonDetail> GetCatalog()
+        {
+            using var command = _connection.CreateCommand();
+            command.CommandText = """
+                SELECT p.name, p.aliases, COUNT(t.id),
+                       GROUP_CONCAT(DISTINCT CASE WHEN t.source_album <> '' THEN t.source_album ELSE NULL END)
+                FROM people p LEFT JOIN templates t ON t.person_id = p.id
+                GROUP BY p.id
+                ORDER BY p.name COLLATE NOCASE
+                """;
+            using var reader = command.ExecuteReader();
+            var people = new List<CatalogPersonDetail>();
+            while (reader.Read())
+            {
+                var aliases = reader.GetString(1)
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                var albums = reader.IsDBNull(3)
+                    ? Array.Empty<string>()
+                    : reader.GetString(3)
+                        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                people.Add(new CatalogPersonDetail(
+                    reader.GetString(0), aliases, checked((int)reader.GetInt64(2)), albums));
             }
             return people;
         }

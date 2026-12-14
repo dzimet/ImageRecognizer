@@ -29,6 +29,24 @@ namespace PhotoAnalyzerTests
         }
 
         [Fact]
+        public void PeoplePayloadCarriesCatalogEntries()
+        {
+            var payload = new PeoplePayload(MachineOutput.Schema, "people", "/x/people.db", 1,
+                new[] { new PeopleEntryDto("Alex", new[] { "al" }, 3, new[] { "/a/album" }) });
+            using var doc = JsonDocument.Parse(MachineOutput.ToJson(payload));
+            var root = doc.RootElement;
+            Assert.Equal(1, root.GetProperty("Schema").GetInt32());
+            Assert.Equal("people", root.GetProperty("Verb").GetString());
+            Assert.Equal("/x/people.db", root.GetProperty("Catalog").GetString());
+            Assert.Equal(1, root.GetProperty("Count").GetInt32());
+            var p = root.GetProperty("People")[0];
+            Assert.Equal("Alex", p.GetProperty("Name").GetString());
+            Assert.Equal(3, p.GetProperty("Templates").GetInt32());
+            Assert.Equal("al", p.GetProperty("Aliases")[0].GetString());
+            Assert.Equal("/a/album", p.GetProperty("SourceAlbums")[0].GetString());
+        }
+
+        [Fact]
         public void FindSimilarPayloadKeepsTargetPhoto()
         {
             var payload = MachineOutput.FindSimilar("/a", "/a/target.jpg",
