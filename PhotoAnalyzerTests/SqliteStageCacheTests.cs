@@ -21,6 +21,18 @@ public class SqliteStageCacheTests : IDisposable
     }
 
     [Fact]
+    public void DatabaseUsesWalJournalForThroughput()
+    {
+        // WAL persists in the db header, so a fresh connection sees it even after the
+        // store's own connection closed. Guards the P3-2 fsync-reduction profile.
+        using var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = _dbPath }.ToString());
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "PRAGMA journal_mode;";
+        Assert.Equal("wal", (string)command.ExecuteScalar()!);
+    }
+
+    [Fact]
     public void Store_ThenGet_ReturnsResult()
     {
         _cache.Store("/photos/a.jpg", SqliteStageCache.SceneStage, "mobilenetv2", "0.1", T, 1024, "This photo shows dog (93%).");

@@ -13,11 +13,7 @@ namespace PhotoAnalyzer.Implementations
 
         public SqliteImageEmbeddings(string databasePath)
         {
-            var directory = Path.GetDirectoryName(Path.GetFullPath(databasePath));
-            if (directory != null) Directory.CreateDirectory(directory);
-
-            _connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = databasePath }.ToString());
-            _connection.Open();
+            _connection = AlbumDb.Open(databasePath);
 
             using var command = _connection.CreateCommand();
             command.CommandText = """

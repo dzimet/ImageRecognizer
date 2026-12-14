@@ -15,8 +15,7 @@ namespace PhotoAnalyzer.Implementations
 
         public SqliteConceptEmbeddings(string databasePath)
         {
-            _connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = databasePath }.ToString());
-            _connection.Open();
+            _connection = AlbumDb.Open(databasePath);
             using var command = _connection.CreateCommand();
             command.CommandText = """
                 CREATE TABLE IF NOT EXISTS concept_embeddings (
