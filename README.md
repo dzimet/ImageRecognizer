@@ -5,14 +5,25 @@ Write alt text, basically. Describe the contents of a picture.
 
 ## Prebuilt binaries
 Download a release archive (`photoanalyzer-<version>-<rid>.tar.gz` / `.zip` for
-linux-x64 and win-x64), extract it, and fetch the ONNX models once:
+linux-x64 and win-x64) and extract it. Models are **fetched automatically on the
+first `analyze`/`enroll`/`search`/`find-similar`/`eval` run** (see below), so the
+release binary is usable out of the box. To pre-seed or relocate models instead:
 
     scripts/get-model.sh                      # into ./models next to the binary
     PHOTOANALYZER_MODELS=/path/to/models      # ...or point anywhere via env
 
-The app finds models in `$PHOTOANALYZER_MODELS`, `./models` (working directory),
-or any ancestor `models/` directory of the binary. Models are not bundled in
-release archives.
+The app finds models in `$PHOTOANALYZER_MODELS`, the per-user cache
+(`<LocalAppData>/photoanalyzer/models`), `./models` (working directory), or any
+ancestor `models/` directory of the binary. Models are not bundled in archives.
+
+## First-run model download
+When a model is missing, `analyze` (and the other model verbs) download the full
+pinned set (~860 MB) on first run, into `$PHOTOANALYZER_MODELS` if set else the
+per-user cache dir, then run normally. Every artifact is verified against the
+SHA256 pins in `scripts/model-checksums.txt` before use; downloads are resumable
+(HTTP Range) and a disk-space check runs first. Set `PHOTOANALYZER_NO_DOWNLOAD=1`
+to keep the tool fully offline — model-dependent stages then log-and-skip instead
+of fetching. URLs/versions are the same immutable pins `scripts/get-model.sh` uses.
 
 ## Build from source
 .NET 10 SDK is required:

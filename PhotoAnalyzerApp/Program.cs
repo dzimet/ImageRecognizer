@@ -45,21 +45,37 @@ services.AddSingleton<IImageEmbeddings>(new SqliteImageEmbeddings(Path.Combine(a
 services.AddSingleton(new SqlitePhotoMetadata(Path.Combine(album, "faces.db")));
 services.AddSingleton<IClipTextEmbedder, ClipTextEmbedder>();
 
+if (NeedsModelBootstrap(parsed.Verb))
+    await ModelSetup.RunAsync();
+
 await using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
 
-return parsed.Verb switch
+try
 {
-    "analyze" => await RunAnalyzeAsync(provider, album, parsed),
-    "enroll" => await RunEnrollAsync(provider, parsed),
-    "search" => await RunSearchAsync(provider, parsed),
-    "find-similar" => RunFindSimilar(provider, parsed),
-    "audit" => RunAudit(provider, parsed),
-    "dedup" => RunDedupe(provider, parsed),
-    "review" => RunReview(provider, parsed),
-    "label" => RunLabel(provider, parsed),
-    "eval" => await RunEvalAsync(provider, album, parsed),
-    _ => 1,
-};
+    return parsed.Verb switch
+    {
+        "analyze" => await RunAnalyzeAsync(provider, album, parsed),
+        "enroll" => await RunEnrollAsync(provider, parsed),
+        "search" => await RunSearchAsync(provider, parsed),
+        "find-similar" => RunFindSimilar(provider, parsed),
+        "audit" => RunAudit(provider, parsed),
+        "dedup" => RunDedupe(provider, parsed),
+        "review" => RunReview(provider, parsed),
+        "label" => RunLabel(provider, parsed),
+        "eval" => await RunEvalAsync(provider, album, parsed),
+        _ => 1,
+    };
+}
+catch (FileNotFoundException ex) when (ex.Message.Contains("get-model.sh"))
+{
+    Console.Error.WriteLine(
+        "error: required model files are missing and were not downloaded " +
+        "(remove PHOTOANALYZER_NO_DOWNLOAD=1 to fetch them automatically, or run scripts/get-model.sh).");
+    return 1;
+}
+
+static bool NeedsModelBootstrap(string verb) =>
+    verb is "analyze" or "enroll" or "search" or "find-similar" or "eval";
 
 static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album, ParseResult options)
 {
