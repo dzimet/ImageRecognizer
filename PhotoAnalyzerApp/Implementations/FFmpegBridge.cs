@@ -96,7 +96,9 @@ namespace PhotoAnalyzer.Implementations
             var final = Path.Combine(dir, $"{hash}.jpg");
             if (File.Exists(final) && new FileInfo(final).Length > 0) return final;
 
-            var part = final + $".{Environment.ProcessId}.part";
+            // ffmpeg infers the output muxer from the file extension, so the temp
+            // .part file must itself end in .jpg (not ".jpg.<pid>.part").
+            var part = Path.Combine(dir, $"{hash}.{Environment.ProcessId}.jpg");
             var args = $"-loglevel error -i \"{path}\" -frames:v 1 -vf \"scale='min(2048,iw)':-2\" -q:v 2 \"{part}\" -y";
             var psi = new ProcessStartInfo(exe, args)
             {
