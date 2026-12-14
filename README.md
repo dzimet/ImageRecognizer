@@ -36,7 +36,12 @@ vocabulary shares its keyword source with the evaluation gold.
 (dc:subject keyword Bag from the concept tags + matched person names,
 dc:description caption, xmp:CreatorTool) so Lightroom / Capture One /
 digiKam can import keywords and alt text with **Import sidecar metadata**.
-Writes are content-compared, so re-runs touch nothing. This complements
+Writes are content-compared, so re-runs touch nothing. Existing sidecars are
+**merged, not clobbered**: keywords you added by hand (or in Lightroom) are
+kept, new generated tags are appended, and a hand-edited `dc:description`
+wins over the generated caption. `--force` overwrites instead of merging.
+Note that we replace the whole packet, so XMP properties written by other
+tools beyond keywords/description do not survive. This complements
 `--write-sidecars` (plain `.txt` captions); both can be enabled together.
 
 ## Blur / sharpness audit

@@ -71,6 +71,72 @@ public class XmpSidecarTests : IDisposable
     }
 
     [Fact]
+    public void MergePreservesHumanKeywordsAndOrder()
+    {
+        var path = Path.Combine(_dir, "m1.xmp");
+        File.WriteAllText(path, XmpSidecar.BuildPacket(new[] { "my-vacation", "elephant" }, "Human caption.", "Lightroom"));
+
+        Assert.True(XmpSidecar.WriteMergedIfChanged(path, new[] { "elephant", "thailand" }, "Machine caption.", "PhotoAnalyzer"));
+
+        Assert.Equal(new[] { "my-vacation", "elephant", "thailand" }, XmpSidecar.ReadKeywords(path));
+        Assert.Equal("Human caption.", XmpSidecar.ReadDescription(path));
+    }
+
+    [Fact]
+    public void MergeIsIdempotent()
+    {
+        var path = Path.Combine(_dir, "m2.xmp");
+        XmpSidecar.WriteMergedIfChanged(path, new[] { "a", "b" }, "cap", "PhotoAnalyzer");
+        XmpSidecar.WriteMergedIfChanged(path, new[] { "my", }, "cap", "PhotoAnalyzer");
+
+        Assert.False(XmpSidecar.WriteMergedIfChanged(path, new[] { "a", "b" }, "cap", "PhotoAnalyzer"));
+    }
+
+    [Fact]
+    public void MergeCaseInsensitiveAgainstGenerated()
+    {
+        var path = Path.Combine(_dir, "m3.xmp");
+        File.WriteAllText(path, XmpSidecar.BuildPacket(new[] { "Elephant" }, null, "Lightroom"));
+
+        XmpSidecar.WriteMergedIfChanged(path, new[] { "elephant" }, "cap", "PhotoAnalyzer");
+
+        Assert.Equal(new[] { "Elephant" }, XmpSidecar.ReadKeywords(path));
+    }
+
+    [Fact]
+    public void MergeFallsBackToGeneratedWhenDescriptionEmpty()
+    {
+        var path = Path.Combine(_dir, "m4.xmp");
+        File.WriteAllText(path, XmpSidecar.BuildPacket(new[] { "k" }, "   ", "Lightroom"));
+
+        XmpSidecar.WriteMergedIfChanged(path, new[] { "k" }, "Machine caption.", "PhotoAnalyzer");
+
+        Assert.Equal("Machine caption.", XmpSidecar.ReadDescription(path));
+    }
+
+    [Fact]
+    public void OverwriteDiscardsExistingContent()
+    {
+        var path = Path.Combine(_dir, "m5.xmp");
+        File.WriteAllText(path, XmpSidecar.BuildPacket(new[] { "mine" }, "Human.", "Lightroom"));
+
+        XmpSidecar.WriteMergedIfChanged(path, new[] { "gen" }, "Machine.", "PhotoAnalyzer", overwrite: true);
+
+        Assert.Equal(new[] { "gen" }, XmpSidecar.ReadKeywords(path));
+        Assert.Equal("Machine.", XmpSidecar.ReadDescription(path));
+    }
+
+    [Fact]
+    public void MergeRebuildsCorruptSidecar()
+    {
+        var path = Path.Combine(_dir, "m6.xmp");
+        File.WriteAllText(path, "not xml at all <<<");
+
+        Assert.True(XmpSidecar.WriteMergedIfChanged(path, new[] { "gen" }, "Machine.", "PhotoAnalyzer"));
+        Assert.Equal(new[] { "gen" }, XmpSidecar.ReadKeywords(path));
+    }
+
+    [Fact]
     public void XmpFlagOnlyAppliesToAnalyze()
     {
         var ok = CommandLineOptions.Parse(new[] { "analyze", "/a", "--xmp" });

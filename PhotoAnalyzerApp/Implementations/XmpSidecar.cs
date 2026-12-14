@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Xml;
 using System.Xml.Linq;
 
 namespace PhotoAnalyzer.Implementations
@@ -68,6 +69,45 @@ namespace PhotoAnalyzer.Implementations
                             e.Parent?.Parent?.Name.LocalName == "subject")
                 .Select(e => e.Value)
                 .ToList();
+        }
+
+        public static string? ReadDescription(string xmpPath)
+        {
+            var doc = XDocument.Load(xmpPath);
+            return doc.Descendants()
+                .Where(e => e.Name.LocalName == "li" &&
+                            e.Parent?.Name.LocalName == "Alt" &&
+                            e.Parent?.Parent?.Name.LocalName == "description")
+                .Select(e => e.Value)
+                .FirstOrDefault();
+        }
+
+        public static bool WriteMergedIfChanged(
+            string xmpPath,
+            IReadOnlyList<string> generatedKeywords,
+            string? description,
+            string creatorTool,
+            bool overwrite = false)
+        {
+            var keywords = generatedKeywords.ToList();
+            if (!overwrite && File.Exists(xmpPath))
+            {
+                try
+                {
+                    var existing = ReadKeywords(xmpPath);
+                    var existingDescription = ReadDescription(xmpPath);
+                    keywords = existing
+                        .Concat(keywords.Where(k => !existing.Any(e => string.Equals(e, k, StringComparison.OrdinalIgnoreCase))))
+                        .ToList();
+                    if (!string.IsNullOrWhiteSpace(existingDescription))
+                        description = existingDescription;
+                }
+                catch (Exception ex) when (ex is XmlException || ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    // Unreadable/corrupt sidecar: rebuild from generated content.
+                }
+            }
+            return WriteIfChanged(xmpPath, BuildPacket(keywords, description, creatorTool));
         }
 
         private static string Escape(string value) =>

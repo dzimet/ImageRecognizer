@@ -322,7 +322,7 @@ static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album, 
                     keywords.AddRange(conceptTagger.Classify(clipVector!, 8, ClipConceptTagger.FloorForMinScore(options.MinScore)).Select(t => t.Name));
                 keywords.AddRange(peopleNames);
                 var unique = keywords.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-                if (XmpSidecar.WriteIfChanged(XmpSidecar.PathFor(image), XmpSidecar.BuildPacket(unique, description, "PhotoAnalyzer")))
+                if (XmpSidecar.WriteMergedIfChanged(XmpSidecar.PathFor(image), unique, description, "PhotoAnalyzer", options.Force))
                     xmpWritten++;
             }
             catch (Exception ex)
