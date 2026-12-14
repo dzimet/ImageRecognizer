@@ -13,9 +13,19 @@ public class ClipConceptTaggerTests
         public Task<float[]> EmbedTextAsync(string text)
         {
             var vec = new float[32];
-            var dimension = Math.Abs(text.GetHashCode(StringComparison.Ordinal)) % 32;
+            var dimension = StableDim(text);
             vec[dimension] = 1f;
             return Task.FromResult(vec);
+        }
+
+        // Deterministic across processes (unlike string.GetHashCode, which is
+        // seed-randomized per run and caused concept-vector collisions).
+        private static int StableDim(string text)
+        {
+            uint h = 2166136261;
+            foreach (var b in System.Text.Encoding.UTF8.GetBytes(text))
+                h = (h ^ b) * 16777619;
+            return (int)(h % 32);
         }
 
         public void Dispose() { }

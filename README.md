@@ -111,6 +111,18 @@ survive — no re-embedding):
 
     PhotoAnalyzerApp people-repath --people-db <path> --from <old> --to <new> [--album <new>]
 
+## HEIC / AVIF
+Per ADR-0002, `.heic/.heif/.avif` are decoded through **ffmpeg** rather than a
+built-in decoder (ImageSharp 3.x has no free HEIF path). The app probes `PATH`
+once: when ffmpeg is present it transcodes to a cached temp JPEG (originals are
+never modified) and runs the normal pipeline; when it is absent those files
+log-and-skip with an install hint and count as `analyze` failures, never a
+crash. Install ffmpeg (`apt install ffmpeg` / `brew install ffmpeg`) to enable
+iPhone-library analysis. Note: the bridge is for **pixels** — ffmpeg does not
+reliably carry EXIF/GPS into the temp JPEG, so HEIC photos get descriptions,
+tags, faces and similarity search, but `--after`/`--place` date/place filtering
+may not work (a dedicated HEIF EXIF reader is not yet implemented).
+
 ## Machine-readable output
 `search`, `find-similar`, `enroll` and `review` accept `--json` for stable,
 versioned (`"Schema": 1`) JSON output suitable for scripting.
