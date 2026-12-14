@@ -56,6 +56,15 @@ CLIP embeddings. The default thresholds suit burst/clone cleanup:
 Groups are printed with the worst intra-group hash distance and best CLIP
 similarity, so borderline groups can be judged at a glance.
 
+## Semantic search
+`search --text` and `find-similar` rank by CLIP embedding similarity.
+Queries are concept-expanded before embedding: the raw text vector is
+max-score-fused with a vocabulary-expanded variant (nearest concepts from
+`assets/concepts-v1.txt`), lifting text recall@10 from 0.596 to 0.620 on
+the frozen eval set. Expansion silently falls back to the raw query when
+the concept cache is not present; `eval --query-mode raw|mean|max|word|concept|conceptmax`
+re-runs the A/B.
+
 ## Date & place search
 `analyze` extracts EXIF (taken-at, GPS, camera) into `<album>/faces.db`.
 `search` then filters any mode — `--person`, `--text`, or metadata-only:
