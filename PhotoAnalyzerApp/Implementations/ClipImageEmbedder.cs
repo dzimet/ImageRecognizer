@@ -20,8 +20,8 @@ namespace PhotoAnalyzer.Implementations
         private static readonly float[] Std = { 0.26862954f, 0.26130258f, 0.27577711f };
 
         private readonly IImageDecoder _decoder;
-        private readonly InferenceSession _session;
-        private readonly string _inputName;
+        private readonly Lazy<InferenceSession> _session;
+        private string InputName => _session.Value.InputMetadata.Keys.Single();
 
         public ClipImageEmbedder(IImageDecoder decoder)
             : this(decoder, null)
@@ -31,15 +31,15 @@ namespace PhotoAnalyzer.Implementations
         public ClipImageEmbedder(IImageDecoder decoder, string? modelPath)
         {
             _decoder = decoder;
-            _session = new InferenceSession(ModelLocator.Resolve(modelPath, "clip-vit-base-patch16-vision.onnx"));
-            _inputName = _session.InputMetadata.Keys.Single();
+            _session = new Lazy<InferenceSession>(() => new InferenceSession(ModelLocator.Resolve(modelPath, "clip-vit-base-patch16-vision.onnx")));
+            
         }
 
         public Task<float[]> EmbedAsync(string filePath)
         {
             var tensor = ToInputTensor(_decoder.LoadRgbCenterCrop(filePath, InputSize));
 
-            using var results = _session.Run(new[] { NamedOnnxValue.CreateFromTensor(_inputName, tensor) });
+            using var results = _session.Value.Run(new[] { NamedOnnxValue.CreateFromTensor(InputName, tensor) });
             var output = results.First().AsTensor<float>();
 
             var embedding = new float[output.Dimensions[1]];
@@ -66,6 +66,6 @@ namespace PhotoAnalyzer.Implementations
             return tensor;
         }
 
-        public void Dispose() => _session.Dispose();
+        public void Dispose() { if (_session.IsValueCreated) _session.Value.Dispose(); }
     }
 }

@@ -74,6 +74,12 @@ public class ClipConceptTaggerTests
         Assert.Contains("animal", vocab);
     }
 
+    [Fact]
+    public void VocabularyAssetIsAvailableFromRepo()
+    {
+        Assert.True(ClipConceptTagger.IsVocabularyAvailable());
+    }
+
     [Theory]
     [InlineData(0.0, 0.11)]
     [InlineData(0.30, 0.26)]

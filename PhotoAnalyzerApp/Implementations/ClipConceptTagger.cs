@@ -86,6 +86,13 @@ namespace PhotoAnalyzer.Implementations
             _cache = databasePath == null ? null : new SqliteConceptEmbeddings(databasePath);
         }
 
+        public static bool IsVocabularyAvailable()
+        {
+            for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
+                if (File.Exists(Path.Combine(dir.FullName, VocabularyFileName))) return true;
+            return File.Exists(Path.Combine(Directory.GetCurrentDirectory(), VocabularyFileName));
+        }
+
         public static IReadOnlyList<string> LoadVocabulary()
         {
             string? path = null;

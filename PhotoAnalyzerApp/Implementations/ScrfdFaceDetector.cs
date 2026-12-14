@@ -12,8 +12,8 @@ namespace PhotoAnalyzer.Implementations
     // Output coordinates are in the letterbox pixel space of the source.
     public sealed class ScrfdFaceDetector : IFaceDetector, IDisposable
     {
-        private readonly InferenceSession _session;
-        private readonly string _inputName;
+        private readonly Lazy<InferenceSession> _session;
+        private string InputName => _session.Value.InputMetadata.Keys.Single();
 
         public ScrfdFaceDetector() : this(ModelLocator.Resolve(null, "det_10g.onnx"))
         {
@@ -21,8 +21,8 @@ namespace PhotoAnalyzer.Implementations
 
         public ScrfdFaceDetector(string modelPath)
         {
-            _session = new InferenceSession(modelPath);
-            _inputName = _session.InputMetadata.Keys.Single();
+            _session = new Lazy<InferenceSession>(() => new InferenceSession(modelPath));
+            
         }
 
         public IReadOnlyList<FaceDetection> DetectFaces(LetterboxDecode source, float scoreThreshold = 0.5f, float nmsThreshold = 0.4f)
@@ -36,7 +36,7 @@ namespace PhotoAnalyzer.Implementations
             var size = source.Image.Width;
             var tensor = ToInputTensor(source.Image);
 
-            using var results = _session.Run(new[] { NamedOnnxValue.CreateFromTensor(_inputName, tensor) }, _session.OutputNames);
+            using var results = _session.Value.Run(new[] { NamedOnnxValue.CreateFromTensor(InputName, tensor) }, _session.Value.OutputNames);
 
             var byStride = new Dictionary<int, (Tensor<float> Score, Tensor<float> Bbox, Tensor<float> Kps)>();
             foreach (var value in results)
@@ -145,6 +145,6 @@ namespace PhotoAnalyzer.Implementations
             return tensor;
         }
 
-        public void Dispose() => _session.Dispose();
+        public void Dispose() { if (_session.IsValueCreated) _session.Value.Dispose(); }
     }
 }

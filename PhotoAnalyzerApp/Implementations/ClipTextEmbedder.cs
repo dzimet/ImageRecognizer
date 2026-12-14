@@ -15,11 +15,12 @@ namespace PhotoAnalyzer.Implementations
     {
         public const string ModelVersion = ClipImageEmbedder.ModelVersion;
 
-        private readonly ClipBpeTokenizer _tokenizer;
-        private readonly InferenceSession _session;
+        private readonly Lazy<(ClipBpeTokenizer Tokenizer, InferenceSession Session)> _runtime;
 
         public ClipTextEmbedder(string? modelPath = null)
         {
+            _runtime = new Lazy<(ClipBpeTokenizer, InferenceSession)>(() =>
+            {
             var model = ModelLocator.Resolve(modelPath, "clip-vit-base-patch16-text.onnx");
 
             // tokenizer assets are kept next to the model by scripts/get-model.sh
@@ -32,17 +33,17 @@ namespace PhotoAnalyzer.Implementations
                     "CLIP tokenizer files (clip-vocab.json, clip-merges.txt) not found next to the " +
                     "text model. Run scripts/get-model.sh first.");
 
-            _tokenizer = new ClipBpeTokenizer(vocab, merges);
-            _session = new InferenceSession(model);
+            return (new ClipBpeTokenizer(vocab, merges), new InferenceSession(model));
+            });
         }
 
         public Task<float[]> EmbedTextAsync(string text)
         {
-            var (ids, mask) = _tokenizer.Encode(text);
+            var (ids, mask) = _runtime.Value.Tokenizer.Encode(text);
             var idTensor = new DenseTensor<long>(ids.Select(x => (long)x).ToArray(), new[] { 1, ClipBpeTokenizer.ContextLength });
             var maskTensor = new DenseTensor<long>(mask.Select(x => (long)x).ToArray(), new[] { 1, ClipBpeTokenizer.ContextLength });
 
-            using var results = _session.Run(new[]
+            using var results = _runtime.Value.Session.Run(new[]
             {
                 NamedOnnxValue.CreateFromTensor("input_ids", idTensor),
                 NamedOnnxValue.CreateFromTensor("attention_mask", maskTensor),
@@ -56,6 +57,6 @@ namespace PhotoAnalyzer.Implementations
             return Task.FromResult(FaceMath.L2Normalize(embedding));
         }
 
-        public void Dispose() => _session.Dispose();
+        public void Dispose() { if (_runtime.IsValueCreated) _runtime.Value.Session.Dispose(); }
     }
 }

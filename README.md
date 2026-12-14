@@ -1,4 +1,6 @@
 # ImageRecognizer
+[![CI](https://github.com/dzimet/ImageRecognizer/actions/workflows/ci.yml/badge.svg)](https://github.com/dzimet/ImageRecognizer/actions/workflows/ci.yml)
+
 Write alt text, basically. Describe the contents of a picture.
 
 ## Prebuilt binaries

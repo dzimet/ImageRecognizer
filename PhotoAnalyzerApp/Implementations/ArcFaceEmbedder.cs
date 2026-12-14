@@ -11,8 +11,8 @@ namespace PhotoAnalyzer.Implementations
     // (x-127.5)/128. Returns an L2-normalized 512-d vector.
     public sealed class ArcFaceEmbedder : IFaceEmbedder, IDisposable
     {
-        private readonly InferenceSession _session;
-        private readonly string _inputName;
+        private readonly Lazy<InferenceSession> _session;
+        private string InputName => _session.Value.InputMetadata.Keys.Single();
 
         public ArcFaceEmbedder() : this(ModelLocator.Resolve(null, "w600k_r50.onnx"))
         {
@@ -20,8 +20,8 @@ namespace PhotoAnalyzer.Implementations
 
         public ArcFaceEmbedder(string modelPath)
         {
-            _session = new InferenceSession(modelPath);
-            _inputName = _session.InputMetadata.Keys.Single();
+            _session = new Lazy<InferenceSession>(() => new InferenceSession(modelPath));
+            
         }
 
         public float[] EmbedFace(RgbImage aligned112)
@@ -42,7 +42,7 @@ namespace PhotoAnalyzer.Implementations
                 }
             }
 
-            using var results = _session.Run(new[] { NamedOnnxValue.CreateFromTensor(_inputName, tensor) });
+            using var results = _session.Value.Run(new[] { NamedOnnxValue.CreateFromTensor(InputName, tensor) });
             var output = results.First().AsTensor<float>();
             var vector = new float[(int)output.Length];
             for (var i = 0; i < vector.Length; i++)
@@ -50,6 +50,6 @@ namespace PhotoAnalyzer.Implementations
             return FaceMath.L2Normalize(vector);
         }
 
-        public void Dispose() => _session.Dispose();
+        public void Dispose() { if (_session.IsValueCreated) _session.Value.Dispose(); }
     }
 }

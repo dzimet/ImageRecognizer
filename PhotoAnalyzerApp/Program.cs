@@ -179,27 +179,18 @@ static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album, 
             {
                 clipVector = null;
                 Console.Error.WriteLine($"{image}: clip stage failed: {ex.Message}");
+                if (ex is FileNotFoundException)
+                {
+                    clipEmbedder = null;
+                    Console.Error.WriteLine("note: clip stage disabled (model not found)");
+                }
             }
         }
 
-        if (clipEmbedder != null && clipStore != null && conceptTagger == null && !conceptsUnavailable)
-        {
-            try
-            {
-                conceptTagger = new ClipConceptTagger(conceptTextEmbedder!, Path.Combine(album, "faces.db"));
-                Console.Error.WriteLine("building concept vocabulary embeddings (one-time, ~4 minutes)...");
-                await conceptTagger.PrepareAsync(new Progress<string>(m => Console.Error.WriteLine(m)));
-            }
-            catch (Exception ex)
-            {
-                conceptTagger?.Dispose();
-                conceptTagger = null;
-                conceptsUnavailable = true;
-                Console.Error.WriteLine($"note: concept tags disabled ({ex.Message}); using MobileNetV2 tags");
-            }
-        }
+        var conceptsActive = clipVector != null && !conceptsUnavailable
+            && conceptTextEmbedder != null
+            && ClipConceptTagger.IsVocabularyAvailable();
 
-        var conceptsActive = conceptTagger != null && clipVector != null;
         var sceneModel = conceptsActive ? ConceptSceneModelVersion : LocalOnnxImageAnalyzer.ModelVersion;
         var sceneParamsHash = conceptsActive
             ? $"{sceneParams}|concepts-v1"
@@ -217,18 +208,46 @@ static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album, 
         {
             try
             {
-                if (conceptsActive)
+                if (conceptsActive && conceptTagger == null)
+                {
+                    try
+                    {
+                        conceptTagger = new ClipConceptTagger(conceptTextEmbedder!, Path.Combine(album, "faces.db"));
+                        Console.Error.WriteLine("building concept vocabulary embeddings (one-time, ~4 minutes)...");
+                        await conceptTagger.PrepareAsync(new Progress<string>(m => Console.Error.WriteLine(m)));
+                    }
+                    catch (Exception ex)
+                    {
+                        conceptTagger?.Dispose();
+                        conceptTagger = null;
+                        conceptsUnavailable = true;
+                        conceptsActive = false;
+                        sceneModel = LocalOnnxImageAnalyzer.ModelVersion;
+                        sceneParamsHash = sceneParams;
+                        sceneCached = options.Force ? null
+                            : cache.Get(key, SqliteStageCache.SceneStage, sceneModel, sceneParamsHash, info.LastWriteTimeUtc, info.Length);
+                        Console.Error.WriteLine($"note: concept tags disabled ({ex.Message}); using MobileNetV2 tags");
+                    }
+                }
+
+                if (sceneCached != null)
+                {
+                    description = sceneCached;
+                }
+                else if (conceptsActive)
                 {
                     var tags = conceptTagger!.Classify(clipVector!, 5, ClipConceptTagger.FloorForMinScore(options.MinScore))
                         .Select(t => new PhotoAnalyzer.Models.Tag(t.Name, ClipConceptTagger.DisplayConfidence(t.Confidence)))
                         .ToList();
                     description = generator.GenerateDescription(new PhotoAnalyzer.Models.ImageAnalysisResult(image, tags));
+                    cache.Store(key, SqliteStageCache.SceneStage, sceneModel, sceneParamsHash, info.LastWriteTimeUtc, info.Length, description);
                 }
                 else
                 {
                     var result = await analyzer.AnalyzeAsync(image);
                     result = TagFilter.ApplyScoreFloor(result, options.MinScore);
                     description = generator.GenerateDescription(result);
+                    cache.Store(key, SqliteStageCache.SceneStage, sceneModel, sceneParamsHash, info.LastWriteTimeUtc, info.Length, description);
                 }
             }
             catch (Exception ex)
@@ -237,7 +256,6 @@ static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album, 
                 Console.Error.WriteLine($"{image}: analysis failed: {ex.Message}");
                 continue;
             }
-            cache.Store(key, SqliteStageCache.SceneStage, sceneModel, sceneParamsHash, info.LastWriteTimeUtc, info.Length, description);
         }
 
 
@@ -279,6 +297,11 @@ static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album, 
             catch (Exception ex)
             {
                 Console.Error.WriteLine($"{image}: face stage failed: {ex.Message}");
+                if (ex is FileNotFoundException)
+                {
+                    faceAnalyzer = null;
+                    Console.Error.WriteLine("note: face stage disabled (model not found)");
+                }
             }
         }
 

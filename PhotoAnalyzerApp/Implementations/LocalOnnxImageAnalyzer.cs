@@ -18,8 +18,8 @@ namespace PhotoAnalyzer.Implementations
         private const int TopK = 5;
 
         private readonly IImageDecoder _decoder;
-        private readonly InferenceSession _session;
-        private readonly string _inputName;
+        private readonly Lazy<InferenceSession> _session;
+        private string InputName => _session.Value.InputMetadata.Keys.Single();
         private readonly string[] _labels;
 
         public LocalOnnxImageAnalyzer(IImageDecoder decoder)
@@ -31,15 +31,15 @@ namespace PhotoAnalyzer.Implementations
         {
             _decoder = decoder;
             _labels = File.ReadAllLines(ModelLocator.Resolve(labelsPath, "imagenet_classes.txt"));
-            _session = new InferenceSession(ModelLocator.Resolve(modelPath, "mobilenetv2-7.onnx"));
-            _inputName = _session.InputMetadata.Keys.Single();
+            _session = new Lazy<InferenceSession>(() => new InferenceSession(ModelLocator.Resolve(modelPath, "mobilenetv2-7.onnx")));
+            
         }
 
         public Task<ImageAnalysisResult> AnalyzeAsync(string filePath)
         {
             var tensor = ToInputTensor(_decoder.LoadRgb(filePath, InputSize, InputSize));
 
-            using var results = _session.Run(new[] { NamedOnnxValue.CreateFromTensor(_inputName, tensor) });
+            using var results = _session.Value.Run(new[] { NamedOnnxValue.CreateFromTensor(InputName, tensor) });
             var scores = ToProbabilities(results.First().AsTensor<float>());
 
             var tags = Enumerable.Range(0, scores.Length)
@@ -89,6 +89,6 @@ namespace PhotoAnalyzer.Implementations
             return tensor;
         }
 
-        public void Dispose() => _session.Dispose();
+        public void Dispose() { if (_session.IsValueCreated) _session.Value.Dispose(); }
     }
 }
