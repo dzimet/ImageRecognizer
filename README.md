@@ -90,6 +90,27 @@ re-runs the A/B.
 `--place` matches photos whose GPS is within ~300 km of a town in the bundled
 offline gazetteer (`assets/places.csv`, ~180 cities; extend by editing the CSV).
 
+## People catalog
+Per ADR-0001, identities (names + templates-of-record) live in one central
+catalog, `~/.local/share/photoanalyzer/people.db`, shared across albums;
+detections and match state stay album-local in `<album>/faces.db`. Pass
+`--people-db <path>` (or set `PHOTOANALYZER_PEOPLE_DB`) to `analyze`,
+`enroll`, `label` and `review` to match/label against the catalog:
+
+    PhotoAnalyzerApp enroll --person "Alice" --album <dir> --people-db <path> photo.jpg
+    PhotoAnalyzerApp review --album <dir> --people-db <path>
+
+Without it those verbs keep working purely against the album's own
+`faces.db`, so albums stay portable. To adopt a previously-labeled album:
+
+    PhotoAnalyzerApp people-import --album <dir> --people-db <path>
+
+It is idempotent (re-enrollment by provenance replaces, never duplicates).
+When an album directory moves, re-point both stores in one step (cache keys
+survive — no re-embedding):
+
+    PhotoAnalyzerApp people-repath --people-db <path> --from <old> --to <new> [--album <new>]
+
 ## Machine-readable output
 `search`, `find-similar`, `enroll` and `review` accept `--json` for stable,
 versioned (`"Schema": 1`) JSON output suitable for scripting.

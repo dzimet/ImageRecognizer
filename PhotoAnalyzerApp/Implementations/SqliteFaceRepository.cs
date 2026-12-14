@@ -168,6 +168,22 @@ namespace PhotoAnalyzer.Implementations
             transaction.Commit();
         }
 
+        // (name, source_path, embedding) for every enrolled template — used by
+        // people-import to migrate album-local identities into the catalog.
+        public IReadOnlyList<(string Name, string SourcePath, float[] Embedding)> GetTemplateEmbeddings()
+        {
+            var result = new List<(string, string, float[])>();
+            using var command = _connection.CreateCommand();
+            command.CommandText = """
+                SELECT p.name, t.source_path, t.embedding FROM templates t
+                JOIN people p ON p.id = t.person_id ORDER BY p.name, t.source_path
+                """;
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+                result.Add((reader.GetString(0), reader.IsDBNull(1) ? "" : reader.GetString(1), FromBytes(ReadBlob(reader, 2))));
+            return result;
+        }
+
         public IReadOnlyList<StoredFace> GetUnmatchedFaces(int limit)
         {
             using var command = _connection.CreateCommand();
@@ -327,6 +343,11 @@ namespace PhotoAnalyzer.Implementations
             return clusters;
         }
 
+        // Ensures a people row exists for the given name (linkage cache used by
+        // the catalog decorator, where templates live centrally but face rows
+        // still reference an album-local person id).
+        public long EnsurePersonLinkage(string name) => GetOrCreatePersonId(name);
+
         // Matches still-unmatched faces against current templates (e.g. after
         // label added new ones) and returns the affected photo paths.
         public IReadOnlyList<string> RematchUnmatched(double threshold)
@@ -339,6 +360,22 @@ namespace PhotoAnalyzer.Implementations
                 while (reader.Read())
                     templates.Add((reader.GetInt64(0), FromBytes(ReadBlob(reader, 1))));
             }
+            return RematchUnmatchedAgainstTemplates(templates, threshold);
+        }
+
+        // Catalog variant: templates come from the central people catalog as
+        // (name, embedding) pairs; names are resolved to album-local person ids
+        // on demand. Same matching semantics as RematchUnmatched.
+        public IReadOnlyList<string> RematchUnmatchedAgainst(IReadOnlyList<(string Name, float[] Embedding)> catalogTemplates, double threshold)
+        {
+            var templates = new List<(long PersonId, float[] Embedding)>();
+            foreach (var (name, embedding) in catalogTemplates)
+                templates.Add((GetOrCreatePersonId(name), embedding));
+            return RematchUnmatchedAgainstTemplates(templates, threshold);
+        }
+
+        private IReadOnlyList<string> RematchUnmatchedAgainstTemplates(List<(long PersonId, float[] Embedding)> templates, double threshold)
+        {
             if (templates.Count == 0) return new List<string>();
 
             var affected = new HashSet<string>();
@@ -381,6 +418,61 @@ namespace PhotoAnalyzer.Implementations
             }
             transaction.Commit();
             return new List<string>(affected);
+        }
+
+        // Album-move repair: rewrites photo_path (faces) and templates.source_path
+        // prefixes from oldRoot to newRoot so cached detections survive a rename.
+        // Point --album at the album's NEW location (its faces.db), with the OLD
+        // path as --from. Returns affected rows.
+        public int Repath(string oldRoot, string newRoot)
+        {
+            var old = PhotoKeys.Normalize(oldRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var replacement = PhotoKeys.Normalize(newRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var oldPrefix = old + Path.DirectorySeparatorChar;
+
+            var targets = new[] { ("faces", "photo_path"), ("templates", "source_path"),
+                                  ("stage_results", "photo_path"), ("image_embeddings", "photo_path") };
+            var updated = 0;
+            using var transaction = _connection.BeginTransaction();
+            foreach (var (table, column) in targets)
+            {
+                if (!TableExists(table)) continue;
+                var stale = new List<(long RowId, string Value)>();
+                using (var select = _connection.CreateCommand())
+                {
+                    select.CommandText = $"SELECT rowid, {column} FROM {table}";
+                    using var reader = select.ExecuteReader();
+                    while (reader.Read())
+                    {
+                        var value = reader.IsDBNull(1) ? null : reader.GetString(1);
+                        if (value != null && value.StartsWith(oldPrefix, StringComparison.Ordinal))
+                            stale.Add((reader.GetInt64(0), value));
+                    }
+                }
+                if (stale.Count == 0) continue;
+
+                using var update = _connection.CreateCommand();
+                update.CommandText = $"UPDATE {table} SET {column} = $v WHERE rowid = $rid";
+                update.Parameters.AddWithValue("$v", "");
+                update.Parameters.AddWithValue("$rid", 0L);
+                foreach (var (rowId, value) in stale)
+                {
+                    update.Parameters["$v"].Value = replacement + value.Substring(old.Length);
+                    update.Parameters["$rid"].Value = rowId;
+                    update.ExecuteNonQuery();
+                    updated++;
+                }
+            }
+            transaction.Commit();
+            return updated;
+        }
+
+        private bool TableExists(string table)
+        {
+            using var command = _connection.CreateCommand();
+            command.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = $name";
+            command.Parameters.AddWithValue("$name", table);
+            return (long)command.ExecuteScalar()! > 0;
         }
 
         private long GetOrCreatePersonId(string person)

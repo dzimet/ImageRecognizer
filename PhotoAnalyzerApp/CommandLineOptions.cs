@@ -30,6 +30,9 @@ namespace PhotoAnalyzer
         DateTime? AfterUtc,
         DateTime? BeforeUtc,
         string? Place,
+        string? PeopleDbPath,
+        string? RepathFrom,
+        string? RepathTo,
         string? Error);
 
     public static class CommandLineOptions
@@ -53,6 +56,9 @@ namespace PhotoAnalyzer
               PhotoAnalyzerApp dedup   --album <dir> [--max-distance N]
               PhotoAnalyzerApp eval    --album <dir> [--faces <dir>] [--queries <file>]
                                        [--out <file>] [--baseline <file>]
+              PhotoAnalyzerApp people-import --album <dir> --people-db <file>
+              PhotoAnalyzerApp people-repath --people-db <file> --from <old-dir> --to <new-dir>
+                                             [--album <moved-album>]
 
             Exit codes: 0 success; 1 usage error or unrecoverable failure;
             2 partial failure (analyze/enroll with failed photos, eval baseline regression).
@@ -69,6 +75,11 @@ namespace PhotoAnalyzer
                                photo contains more than one face
               --cluster N      With label: id of the face cluster (from review) to
                                name as --person
+              --people-db F    Use the central people catalog (ADR-0001) for identity:
+                               analyze/enroll/label/review read and write person templates
+                               in F (SQLite) instead of album-local faces.db; the PHOTOANALYZER_PEOPLE_DB
+                               environment variable sets the default (people-import/people-repath
+                               require the explicit flag)
 
             Analysis results are cached in <album>/faces.db; unchanged photos are skipped
             on re-analysis (their cached description is still printed / written).
@@ -84,7 +95,7 @@ namespace PhotoAnalyzer
             (exit 2 on >2pt regression). --faces enables the face-pair metric.
             """;
 
-        private static readonly string[] Verbs = { "analyze", "enroll", "search", "review", "label", "find-similar", "audit", "dedup", "eval" };
+        private static readonly string[] Verbs = { "analyze", "enroll", "search", "review", "label", "find-similar", "audit", "dedup", "eval", "people-import", "people-repath" };
 
         public static bool TryParseDateFilter(string value, out DateTime utc, bool endOfDay = false)
         {
@@ -104,7 +115,7 @@ namespace PhotoAnalyzer
             if (args.Length == 0)
                 return Invalid("An album directory or command is required.");
             if (args[0] is "-h" or "--help")
-                return new ParseResult("help", null, false, null, new string[0], 0, DefaultMinScore, false, null, null, null, null, null, null, null, false, null, false, false, false, 0.0, 0, null, null, null, null);
+                return new ParseResult("help", null, false, null, new string[0], 0, DefaultMinScore, false, null, null, null, null, null, null, null, false, null, false, false, false, 0.0, 0, null, null, null, null, null, null, null);
 
             string verb;
             string[] rest;
@@ -146,6 +157,8 @@ namespace PhotoAnalyzer
             var maxHashDistance = PerceptualHash.DefaultMaxDistance;
             DateTime? afterUtc = null, beforeUtc = null;
             string? place = null;
+            string? peopleDb = null;
+            string? repathFrom = null, repathTo = null;
 
             for (var i = 0; i < rest.Length; i++)
             {
@@ -268,6 +281,23 @@ namespace PhotoAnalyzer
                             return Invalid("--place requires a place name.");
                         place = rest[i];
                         break;
+                    case "--people-db":
+                        if (verb is not ("analyze" or "enroll" or "label" or "review" or "people-import" or "people-repath"))
+                            return Invalid("--people-db only applies to analyze, enroll, label, review, people-import or people-repath.");
+                        if (i + 1 >= rest.Length || string.IsNullOrWhiteSpace(rest[++i]))
+                            return Invalid("--people-db requires a path.");
+                        peopleDb = rest[i];
+                        break;
+                    case "--from":
+                        if (verb != "people-repath") return Invalid("--from only applies to people-repath.");
+                        if (i + 1 >= rest.Length) return Invalid("--from requires a value.");
+                        repathFrom = rest[++i];
+                        break;
+                    case "--to":
+                        if (verb != "people-repath") return Invalid("--to only applies to people-repath.");
+                        if (i + 1 >= rest.Length) return Invalid("--to requires a value.");
+                        repathTo = rest[++i];
+                        break;
                     default:
                         if (arg.StartsWith('-')) return Invalid($"Unknown option: {arg}");
                         if (verb == "analyze")
@@ -324,12 +354,22 @@ namespace PhotoAnalyzer
                     if (album == null) return Invalid("eval requires --album <dir>.");
                     if (photos.Count > 0) return Invalid("eval takes no photo paths.");
                     break;
+                case "people-import":
+                    if (album == null) return Invalid("people-import requires --album <dir>.");
+                    if (peopleDb == null) return Invalid("people-import requires --people-db <path>.");
+                    if (photos.Count > 0) return Invalid("people-import takes no photo paths.");
+                    break;
+                case "people-repath":
+                    if (peopleDb == null) return Invalid("people-repath requires --people-db <path>.");
+                    if (repathFrom == null || repathTo == null) return Invalid("people-repath requires --from <old-dir> --to <new-dir>.");
+                    if (photos.Count > 0) return Invalid("people-repath takes no photo paths.");
+                    break;
             }
 
-            return new ParseResult(verb, album, sidecars, person, photos, reviewLimit, minScore, force, face, cluster, text, queries, outPath, baseline, facesDir, json, queryMode, xmp, concepts, blurAudit, blurThreshold, maxHashDistance, afterUtc, beforeUtc, place, null);
+            return new ParseResult(verb, album, sidecars, person, photos, reviewLimit, minScore, force, face, cluster, text, queries, outPath, baseline, facesDir, json, queryMode, xmp, concepts, blurAudit, blurThreshold, maxHashDistance, afterUtc, beforeUtc, place, peopleDb, repathFrom, repathTo, null);
         }
 
         private static ParseResult Invalid(string error) =>
-            new ParseResult("", null, false, null, new string[0], 0, DefaultMinScore, false, null, null, null, null, null, null, null, false, null, false, false, false, 0.0, 0, null, null, null, error);
+            new ParseResult("", null, false, null, new string[0], 0, DefaultMinScore, false, null, null, null, null, null, null, null, false, null, false, false, false, 0.0, 0, null, null, null, null, null, null, error);
     }
 }

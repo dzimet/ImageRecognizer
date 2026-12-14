@@ -261,4 +261,44 @@ public class CommandLineOptionsTests
         Assert.Null(result.Error);
         Assert.False(result.Json);
     }
+
+    [Fact]
+    public void PeopleDbAcceptedWhereSupported()
+    {
+        var ok = CommandLineOptions.Parse(new[] { "analyze", "/p", "--people-db", "/cat/people.db" });
+        Assert.Null(ok.Error);
+        Assert.Equal("/cat/people.db", ok.PeopleDbPath);
+
+        var enroll = CommandLineOptions.Parse(new[] { "enroll", "--person", "bob", "--album", "/p", "--people-db", "/c.db", "/p/x.jpg" });
+        Assert.Null(enroll.Error);
+        Assert.Equal("/c.db", enroll.PeopleDbPath);
+
+        var search = CommandLineOptions.Parse(new[] { "search", "--person", "bob", "--album", "/p", "--people-db", "/c.db" });
+        Assert.NotNull(search.Error);
+    }
+
+    [Fact]
+    public void PeopleImportRequiresAlbumAndPeopleDb()
+    {
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "people-import" }).Error);
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "people-import", "--album", "/p" }).Error);
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "people-import", "--people-db", "/c.db" }).Error);
+        var ok = CommandLineOptions.Parse(new[] { "people-import", "--album", "/p", "--people-db", "/c.db" });
+        Assert.Null(ok.Error);
+        Assert.Equal("people-import", ok.Verb);
+    }
+
+    [Fact]
+    public void PeopleRepathRequiresFromAndTo()
+    {
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "people-repath", "--people-db", "/c.db" }).Error);
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "people-repath", "--people-db", "/c.db", "--from", "/old" }).Error);
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "analyze", "/p", "--from", "/old" }).Error);
+
+        var ok = CommandLineOptions.Parse(new[] { "people-repath", "--people-db", "/c.db", "--from", "/old", "--to", "/new" });
+        Assert.Null(ok.Error);
+        Assert.Equal("/old", ok.RepathFrom);
+        Assert.Equal("/new", ok.RepathTo);
+        Assert.Null(ok.AlbumDirectory);
+    }
 }

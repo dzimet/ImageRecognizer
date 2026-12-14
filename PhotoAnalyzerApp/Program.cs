@@ -18,6 +18,12 @@ if (parsed.Error != null)
     return 1;
 }
 
+if (parsed.Verb == "people-import") return RunPeopleImport(parsed);
+if (parsed.Verb == "people-repath") return RunPeopleRepath(parsed);
+
+var peopleDbPath = parsed.PeopleDbPath ??
+    (Environment.GetEnvironmentVariable("PHOTOANALYZER_PEOPLE_DB") is { Length: > 0 } peopleDbEnv ? peopleDbEnv : null);
+
 var album = parsed.AlbumDirectory!;
 
 var services = new ServiceCollection();
@@ -32,7 +38,7 @@ else
 services.AddSingleton<IFaceDetector, ScrfdFaceDetector>();
 services.AddSingleton<IFaceEmbedder, ArcFaceEmbedder>();
 services.AddSingleton<IFaceAnalyzer, OnnxFaceAnalyzer>();
-services.AddSingleton<IFaceRepository>(new SqliteFaceRepository(Path.Combine(album, "faces.db")));
+services.AddSingleton<IFaceRepository>(BuildFaceRepository(album, peopleDbPath));
 services.AddSingleton<IStageCache>(new SqliteStageCache(Path.Combine(album, "faces.db")));
 services.AddSingleton<IImageEmbedder, ClipImageEmbedder>();
 services.AddSingleton<IImageEmbeddings>(new SqliteImageEmbeddings(Path.Combine(album, "faces.db")));
@@ -440,6 +446,7 @@ static async Task<int> RunSearchAsync(IServiceProvider provider, ParseResult opt
                     null, rows.Select(r => (r.PhotoPath, 1.0)))));
                 return 0;
             }
+
             foreach (var r in rows)
                 Console.WriteLine($"{r.TakenAt?.ToString("yyyy-MM-dd HH:mm") ?? "      -       "}  {r.PhotoPath}" +
                     (r.CameraModel != null ? $"  [{r.CameraMake} {r.CameraModel}]".Replace("  ", " ") : ""));
@@ -1029,5 +1036,56 @@ static async Task<int> RunEvalAsync(IServiceProvider provider, string album, Par
         Console.WriteLine($"baseline check passed ({options.BaselinePath})");
     }
 
+    return 0;
+}
+
+static IFaceRepository BuildFaceRepository(string album, string? peopleDbPath)
+{
+    var albumRepository = new SqliteFaceRepository(Path.Combine(album, "faces.db"));
+    if (peopleDbPath == null) return albumRepository;
+    return new CatalogFaceRepository(albumRepository, new PeopleCatalog(peopleDbPath), album);
+}
+
+static int RunPeopleImport(ParseResult options)
+{
+    var albumDb = Path.Combine(options.AlbumDirectory!, "faces.db");
+    if (!File.Exists(albumDb))
+    {
+        Console.Error.WriteLine($"no album database: {albumDb} (run analyze/enroll on the album first)");
+        return 1;
+    }
+
+    using var album = new SqliteFaceRepository(albumDb);
+    using var catalog = new PeopleCatalog(options.PeopleDbPath!);
+    var templates = album.GetTemplateEmbeddings();
+    foreach (var (name, sourcePath, embedding) in templates)
+        catalog.Enroll(name, options.AlbumDirectory!, sourcePath, embedding);
+
+    Console.WriteLine($"imported {templates.Count} template(s) for {catalog.GetPeople().Count} person(s) into {options.PeopleDbPath}");
+    return 0;
+}
+
+static int RunPeopleRepath(ParseResult options)
+{
+    int catalogRows;
+    using (var catalog = new PeopleCatalog(options.PeopleDbPath!))
+        catalogRows = catalog.Repath(options.RepathFrom!, options.RepathTo!);
+
+    var albumRows = 0;
+    if (options.AlbumDirectory != null)
+    {
+        var albumDb = Path.Combine(options.AlbumDirectory, "faces.db");
+        if (!File.Exists(albumDb))
+        {
+            Console.Error.WriteLine($"warning: no album database at {albumDb} — catalog updated, album rows were not");
+        }
+        else
+        {
+            using var album = new SqliteFaceRepository(albumDb);
+            albumRows = album.Repath(options.RepathFrom!, options.RepathTo!);
+        }
+    }
+
+    Console.WriteLine($"re-pathed {catalogRows} catalog template(s) and {albumRows} album row(s): {options.RepathFrom} -> {options.RepathTo}");
     return 0;
 }
