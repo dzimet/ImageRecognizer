@@ -173,6 +173,59 @@ public class SqliteFaceRepositoryTests : IDisposable
     }
 
     [Fact]
+    public void SuggestForCluster_BlendsTemporalLocalityFromPhotoMetadata()
+    {
+        var shoot = new DateTime(2026, 1, 10, 0, 0, 0, DateTimeKind.Utc);
+        // Same template for both, so face evidence ties; only time separates them.
+        // A below-1 cluster face keeps headroom for the temporal nudge to land.
+        _repo.Enroll("Near", "/ref/near", EmbA);
+        _repo.Enroll("Far", "/ref/far", EmbA);
+        _repo.ReplacePhotoFaces("/near.jpg", new[] { Detected(EmbA, new PersonMatch("Near", 0.9f)) });
+        _repo.ReplacePhotoFaces("/far.jpg", new[] { Detected(EmbA, new PersonMatch("Far", 0.9f)) });
+
+        using (var setup = new SqliteConnection($"Data Source={_dbPath}"))
+        {
+            setup.Open();
+            using var ddl = setup.CreateCommand();
+            ddl.CommandText = "CREATE TABLE IF NOT EXISTS photo_metadata (photo_path TEXT PRIMARY KEY, taken_at_ticks INTEGER);";
+            ddl.ExecuteNonQuery();
+            InsertTime(setup, "/near.jpg", shoot);
+            InsertTime(setup, "/far.jpg", shoot.AddDays(-365));
+            InsertTime(setup, "/c1.jpg", shoot);
+        }
+
+        var ranked = _repo.SuggestForCluster(new[] { ("/c1.jpg", new[] { 1f, 1f, 1f, 1f }) }, 2);
+
+        Assert.Equal(new[] { "Near", "Far" }, ranked.Select(r => r.Name));
+        Assert.Equal(ranked[0].Similarity, ranked[1].Similarity, 5);
+        Assert.True(ranked[0].Similarity < 0.99); // face evidence genuinely leaves room
+        Assert.True(ranked[0].TemporalScore > 0.9);
+        Assert.Equal(0.0, ranked[1].TemporalScore, 5);
+        Assert.True(ranked[0].Confidence > ranked[1].Confidence + 0.005);
+    }
+
+    [Fact]
+    public void SuggestForCluster_WithoutPhotoMetadata_DegradesToSimilarity()
+    {
+        _repo.Enroll("Alice", "/a", EmbA);
+        _repo.Enroll("Bob", "/b", EmbB);
+
+        var ranked = _repo.SuggestForCluster(new[] { ("/c", EmbA) }, 2);
+
+        Assert.Equal(new[] { "Alice", "Bob" }, ranked.Select(r => r.Name));
+        Assert.All(ranked, s => Assert.Equal(s.Similarity, s.Confidence, 5));
+    }
+
+    private static void InsertTime(SqliteConnection connection, string path, DateTime takenAt)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = "INSERT OR REPLACE INTO photo_metadata (photo_path, taken_at_ticks) VALUES ($p, $t)";
+        command.Parameters.AddWithValue("$p", path);
+        command.Parameters.AddWithValue("$t", takenAt.Ticks);
+        command.ExecuteNonQuery();
+    }
+
+    [Fact]
     public void LegacyDatabaseWithoutClusterColumn_IsMigratedOnOpen()
     {
         var legacyPath = Path.Combine(Path.GetTempPath(), $"faces_legacy_{Guid.NewGuid():N}.db");

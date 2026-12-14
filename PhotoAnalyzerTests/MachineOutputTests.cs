@@ -66,7 +66,7 @@ namespace PhotoAnalyzerTests
                     new ReviewClusterDto(7, 1,
                         new[] { new ReviewFaceDto(3, "/a/p.jpg",
                             new[] { 1.1234, 2.0, 3.0, 4.0 }.Select(MachineOutput.Round).ToList()) },
-                        new[] { new ReviewCandidateDto("bob", MachineOutput.Round(0.61234)) }),
+                        new[] { new ReviewCandidateDto("bob", MachineOutput.Round(0.61234), MachineOutput.Round(0.66), MachineOutput.Round(0.5)) }),
                 });
 
             using var doc = JsonDocument.Parse(MachineOutput.ToJson(payload));
@@ -77,6 +77,8 @@ namespace PhotoAnalyzerTests
             Assert.Equal(1, cluster.GetProperty("FaceCount").GetInt32());
             Assert.Equal(1.123, cluster.GetProperty("Faces")[0].GetProperty("Box")[0].GetDouble(), 9);
             Assert.Equal(0.612, cluster.GetProperty("Candidates")[0].GetProperty("Similarity").GetDouble(), 9);
+            Assert.Equal(0.66, cluster.GetProperty("Candidates")[0].GetProperty("Confidence").GetDouble(), 9);
+            Assert.Equal(0.5, cluster.GetProperty("Candidates")[0].GetProperty("TemporalScore").GetDouble(), 9);
         }
     }
 }

@@ -63,6 +63,18 @@ namespace PhotoAnalyzer.Implementations
         public IReadOnlyList<string> RematchUnmatched(double threshold) =>
             _album.RematchUnmatchedAgainst(_catalog.GetTemplates().ToList(), threshold);
 
+        // Candidate identities come from the central catalog; temporal locality is
+        // still measured against this album's matched photos (a person you label
+        // in one album gains time context only from where they actually appear).
+        public IReadOnlyList<ClusterSuggestion> SuggestForCluster(
+            IReadOnlyList<(string PhotoPath, float[] Embedding)> clusterFaces, int topN) =>
+            ClusterSuggestionScoring.Rank(
+                clusterFaces, _catalog.GetTemplates().ToList(),
+                paths => _album.GetPhotoTimes(paths),
+                person => _album.GetPersonPhotoTimes(person),
+                topN);
+
+
         public void Dispose()
         {
             _album.Dispose();

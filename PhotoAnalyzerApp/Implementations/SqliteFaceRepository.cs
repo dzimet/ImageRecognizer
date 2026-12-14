@@ -339,6 +339,80 @@ namespace PhotoAnalyzer.Implementations
             return clusters;
         }
 
+        public IReadOnlyList<ClusterSuggestion> SuggestForCluster(
+            IReadOnlyList<(string PhotoPath, float[] Embedding)> clusterFaces, int topN)
+        {
+            var templates = new List<(string, float[])>();
+            using (var command = _connection.CreateCommand())
+            {
+                command.CommandText = "SELECT p.name, t.embedding FROM templates t JOIN people p ON p.id = t.person_id";
+                using var reader = command.ExecuteReader();
+                while (reader.Read())
+                    templates.Add((reader.GetString(0), FromBytes(ReadBlob(reader, 1))));
+            }
+            return ClusterSuggestionScoring.Rank(
+                clusterFaces, templates, GetPhotoTimes, GetPersonPhotoTimes, topN);
+        }
+
+        // taken_at for a set of album photo paths (null when unknown). photo_metadata
+        // lives in the same faces.db but is owned by SqlitePhotoMetadata; a not-yet-
+        // created table just yields nulls, which degrades suggestions to similarity.
+        internal IReadOnlyList<DateTime?> GetPhotoTimes(IReadOnlyList<string> paths)
+        {
+            var results = new DateTime?[paths.Count];
+            for (int i = 0; i < paths.Count; i++) results[i] = null;
+            if (paths.Count == 0 || !HasPhotoMetadata()) return results;
+
+            var index = new Dictionary<string, int>(StringComparer.Ordinal);
+            using var command = _connection.CreateCommand();
+            var placeholders = new List<string>();
+            for (int i = 0; i < paths.Count; i++)
+            {
+                if (!index.ContainsKey(paths[i])) index[paths[i]] = i;
+                var name = $"$p{i}";
+                placeholders.Add(name);
+                command.Parameters.AddWithValue(name, paths[i]);
+            }
+            command.CommandText =
+                $"SELECT photo_path, taken_at_ticks FROM photo_metadata WHERE photo_path IN ({string.Join(",", placeholders)})";
+            using (var reader = command.ExecuteReader())
+            {
+                while (reader.Read())
+                {
+                    if (reader.IsDBNull(1) || !index.TryGetValue(reader.GetString(0), out var slot)) continue;
+                    results[slot] = new DateTime(reader.GetInt64(1), DateTimeKind.Utc);
+                }
+            }
+            return results;
+        }
+
+        // taken_at for every album photo currently matched to a person — the anchor
+        // set temporal locality is measured against.
+        internal IReadOnlyList<DateTime> GetPersonPhotoTimes(string person)
+        {
+            var result = new List<DateTime>();
+            if (!HasPhotoMetadata()) return result;
+            using var command = _connection.CreateCommand();
+            command.CommandText = """
+                SELECT pm.taken_at_ticks FROM faces f
+                JOIN photo_metadata pm ON pm.photo_path = f.photo_path
+                JOIN people p ON p.id = f.person_id
+                WHERE p.name = $name AND pm.taken_at_ticks IS NOT NULL
+                """;
+            command.Parameters.AddWithValue("$name", person);
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+                result.Add(new DateTime(reader.GetInt64(0), DateTimeKind.Utc));
+            return result;
+        }
+
+        private bool HasPhotoMetadata()
+        {
+            using var command = _connection.CreateCommand();
+            command.CommandText = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'photo_metadata'";
+            return command.ExecuteScalar() != null;
+        }
+
         // Ensures a people row exists for the given name (linkage cache used by
         // the catalog decorator, where templates live centrally but face rows
         // still reference an album-local person id).

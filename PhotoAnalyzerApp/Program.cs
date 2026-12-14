@@ -744,8 +744,11 @@ static int RunReview(IServiceProvider provider, ParseResult options)
                 cluster.Faces.Select(f => new ReviewFaceDto(f.Id, f.PhotoPath,
                     new[] { f.Face.X, f.Face.Y, f.Face.Width, f.Face.Height }
                         .Select(v => MachineOutput.Round(v)).ToList())).ToList(),
-                faceRepository.RankedCandidates(cluster.Faces[0].Embedding, 3)
-                    .Select(c => new ReviewCandidateDto(c.Name, MachineOutput.Round(c.Similarity))).ToList()));
+                faceRepository.SuggestForCluster(
+                        cluster.Faces.Select(f => (f.PhotoPath, f.Embedding)).ToList(), 3)
+                    .Select(c => new ReviewCandidateDto(c.Name,
+                        MachineOutput.Round(c.Similarity), MachineOutput.Round(c.Confidence),
+                        MachineOutput.Round(c.TemporalScore))).ToList()));
         }
         Console.WriteLine(MachineOutput.ToJson(new ReviewPayload(
             MachineOutput.Schema, "review", PhotoKeys.Normalize(options.AlbumDirectory!),
@@ -759,8 +762,9 @@ static int RunReview(IServiceProvider provider, ParseResult options)
         Console.WriteLine($"cluster {cluster.Id} ({cluster.Faces.Count} face(s)):");
         foreach (var face in cluster.Faces)
             Console.WriteLine($"    face {face.Id}  {face.PhotoPath}  box=({face.Face.X:F0},{face.Face.Y:F0},{face.Face.Width:F0}x{face.Face.Height:F0})");
-        foreach (var candidate in faceRepository.RankedCandidates(cluster.Faces[0].Embedding, 3))
-            Console.WriteLine($"    candidate: {candidate.Name} ({candidate.Similarity:F2})");
+        foreach (var candidate in faceRepository.SuggestForCluster(
+                     cluster.Faces.Select(f => (f.PhotoPath, f.Embedding)).ToList(), 3))
+            Console.WriteLine($"    candidate: {candidate.Name}  conf={candidate.Confidence:F2}  (face {candidate.Similarity:F2}, recent {candidate.TemporalScore:F2})");
         Console.WriteLine($"    to name this cluster: label --person <name> --album {options.AlbumDirectory} --cluster {cluster.Id}");
     }
 

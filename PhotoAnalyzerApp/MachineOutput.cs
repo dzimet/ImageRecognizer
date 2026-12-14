@@ -37,7 +37,7 @@ namespace PhotoAnalyzer
 
     public sealed record ReviewFaceDto(long Id, string Path, IReadOnlyList<double> Box);
 
-    public sealed record ReviewCandidateDto(string Name, double Similarity);
+    public sealed record ReviewCandidateDto(string Name, double Similarity, double Confidence, double TemporalScore);
 
     public sealed record ReviewClusterDto(
         long Id,

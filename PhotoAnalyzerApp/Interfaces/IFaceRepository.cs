@@ -9,6 +9,13 @@ namespace PhotoAnalyzer.Interfaces
     // lowest face id in the group (also its cluster_id in storage).
     public sealed record FaceCluster(long Id, IReadOnlyList<StoredFace> Faces);
 
+    // A ranked candidate name for an unlabeled cluster. Similarity is the best
+    // match across the whole cluster; TemporalScore (0..1) is how temporally
+    // close the cluster's photos are to this person's known photos; Confidence
+    // blends the two and is the ordering key.
+    public sealed record ClusterSuggestion(string Name, double Similarity, double TemporalScore, double Confidence);
+
+
     public interface IFaceRepository
     {
         IReadOnlyList<string> GetPeople();
@@ -23,5 +30,6 @@ namespace PhotoAnalyzer.Interfaces
         int Recluster(double threshold);
         IReadOnlyList<FaceCluster> GetClusters();
         IReadOnlyList<string> RematchUnmatched(double threshold);
+        IReadOnlyList<ClusterSuggestion> SuggestForCluster(IReadOnlyList<(string PhotoPath, float[] Embedding)> clusterFaces, int topN);
     }
 }
