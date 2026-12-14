@@ -50,6 +50,12 @@ jobs:
           retry 3 python3 scripts/get_sample_dataset.py
       - name: Analyze sample album
         run: ./PhotoAnalyzerApp/bin/Release/net10.0/PhotoAnalyzerApp analyze testdata/sample
+      - name: XMP sidecars on cached re-run (P2-4 regression guard)
+        run: |
+          ./PhotoAnalyzerApp/bin/Release/net10.0/PhotoAnalyzerApp analyze testdata/sample --xmp
+          n=$(ls testdata/sample/*.xmp 2>/dev/null | wc -l)
+          echo "xmp sidecars: $n"
+          [ "$n" -ge 400 ]
       - name: Eval (frozen v1 suite, gated on eval/baselines.json)
         run: >
           ./PhotoAnalyzerApp/bin/Release/net10.0/PhotoAnalyzerApp eval

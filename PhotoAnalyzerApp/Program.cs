@@ -310,8 +310,16 @@ static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album, 
             try
             {
                 var keywords = new List<string>();
-                if (conceptsActive)
-                    keywords.AddRange(conceptTagger!.Classify(clipVector!, 8, ClipConceptTagger.FloorForMinScore(options.MinScore)).Select(t => t.Name));
+                if (conceptsActive && conceptTagger == null)
+                {
+                    var candidate = new ClipConceptTagger(conceptTextEmbedder!, Path.Combine(album, "faces.db"));
+                    if (await candidate.TryPrepareCachedAsync())
+                        conceptTagger = candidate;
+                    else
+                        candidate.Dispose();
+                }
+                if (conceptsActive && conceptTagger != null)
+                    keywords.AddRange(conceptTagger.Classify(clipVector!, 8, ClipConceptTagger.FloorForMinScore(options.MinScore)).Select(t => t.Name));
                 keywords.AddRange(peopleNames);
                 var unique = keywords.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
                 if (XmpSidecar.WriteIfChanged(XmpSidecar.PathFor(image), XmpSidecar.BuildPacket(unique, description, "PhotoAnalyzer")))
