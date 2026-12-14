@@ -121,6 +121,33 @@ public class PeopleCatalogTests : IDisposable
     }
 
     [Fact]
+    public void MergeMovesTemplatesAndAbsorbsNameIntoAliases()
+    {
+        _catalog.Enroll("Robert", "/photos/a", "r1", EmbA);
+        _catalog.Enroll("Bob", "/photos/b", "b1", EmbB);
+        _catalog.SetAliases("Robert", "Rob");
+
+        var moved = _catalog.Merge("Bob", "Robert");
+
+        Assert.Equal(1, moved);
+        Assert.Equal(new[] { "Robert" }, _catalog.GetPeople());
+        Assert.Equal(2, _catalog.TemplateCount());
+        var robert = Assert.Single(_catalog.GetPeopleWithAliases());
+        Assert.Contains("Bob", robert.Aliases);
+        Assert.Contains("Rob", robert.Aliases);
+        Assert.Equal("Robert", _catalog.Match(EmbB, 0.45)!.Name);
+    }
+
+    [Fact]
+    public void MergeRejectsUnknownOrSelfTarget()
+    {
+        _catalog.Enroll("alice", "/photos/a", "r1", EmbA);
+        Assert.Equal(-1, _catalog.Merge("nobody", "alice"));
+        Assert.Equal(-1, _catalog.Merge("alice", "ALICE"));
+        Assert.Equal(1, _catalog.TemplateCount());
+    }
+
+    [Fact]
     public void NoteAlbumIsIdempotentAndNormalized()
     {
         Assert.Empty(_catalog.GetAlbums());

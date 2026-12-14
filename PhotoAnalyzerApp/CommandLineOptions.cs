@@ -33,7 +33,8 @@ namespace PhotoAnalyzer
         string? PeopleDbPath,
         string? RepathFrom,
         string? RepathTo,
-        string? Error);
+        string? Error,
+        string? MergeInto);
 
     public static class CommandLineOptions
     {
@@ -60,6 +61,8 @@ namespace PhotoAnalyzer
               PhotoAnalyzerApp people-import --album <dir> --people-db <file>
               PhotoAnalyzerApp people-repath --people-db <file> --from <old-dir> --to <new-dir>
                                              [--album <moved-album>]
+              PhotoAnalyzerApp people-merge --people-db <file> --into <canonical> <duplicate...>
+                                             (unify duplicate catalog identities)
 
             Exit codes: 0 success; 1 usage error or unrecoverable failure;
             2 partial failure (analyze/enroll with failed photos, eval baseline regression).
@@ -96,7 +99,7 @@ namespace PhotoAnalyzer
             (exit 2 on >2pt regression). --faces enables the face-pair metric.
             """;
 
-        private static readonly string[] Verbs = { "analyze", "enroll", "search", "review", "label", "find-similar", "audit", "dedup", "eval", "people", "people-import", "people-repath" };
+        private static readonly string[] Verbs = { "analyze", "enroll", "search", "review", "label", "find-similar", "audit", "dedup", "eval", "people", "people-import", "people-repath", "people-merge" };
 
         public static bool TryParseDateFilter(string value, out DateTime utc, bool endOfDay = false)
         {
@@ -116,7 +119,7 @@ namespace PhotoAnalyzer
             if (args.Length == 0)
                 return Invalid("An album directory or command is required.");
             if (args[0] is "-h" or "--help")
-                return new ParseResult("help", null, false, null, new string[0], 0, DefaultMinScore, false, null, null, null, null, null, null, null, false, null, false, false, false, 0.0, 0, null, null, null, null, null, null, null);
+                return new ParseResult("help", null, false, null, new string[0], 0, DefaultMinScore, false, null, null, null, null, null, null, null, false, null, false, false, false, 0.0, 0, null, null, null, null, null, null, null, null);
 
             string verb;
             string[] rest;
@@ -160,6 +163,7 @@ namespace PhotoAnalyzer
             string? place = null;
             string? peopleDb = null;
             string? repathFrom = null, repathTo = null;
+            string? mergeInto = null;
 
             for (var i = 0; i < rest.Length; i++)
             {
@@ -283,8 +287,8 @@ namespace PhotoAnalyzer
                         place = rest[i];
                         break;
                     case "--people-db":
-                        if (verb is not ("analyze" or "enroll" or "label" or "review" or "people" or "people-import" or "people-repath"))
-                            return Invalid("--people-db only applies to analyze, enroll, label, review, people, people-import or people-repath.");
+                        if (verb is not ("analyze" or "enroll" or "label" or "review" or "people" or "people-import" or "people-repath" or "people-merge"))
+                            return Invalid("--people-db only applies to analyze, enroll, label, review, people, people-import, people-repath or people-merge.");
                         if (i + 1 >= rest.Length || string.IsNullOrWhiteSpace(rest[++i]))
                             return Invalid("--people-db requires a path.");
                         peopleDb = rest[i];
@@ -298,6 +302,12 @@ namespace PhotoAnalyzer
                         if (verb != "people-repath") return Invalid("--to only applies to people-repath.");
                         if (i + 1 >= rest.Length) return Invalid("--to requires a value.");
                         repathTo = rest[++i];
+                        break;
+                    case "--into":
+                        if (verb != "people-merge") return Invalid("--into only applies to people-merge.");
+                        if (i + 1 >= rest.Length || string.IsNullOrWhiteSpace(rest[++i]))
+                            return Invalid("--into requires a canonical person name.");
+                        mergeInto = rest[i];
                         break;
                     default:
                         if (arg.StartsWith('-')) return Invalid($"Unknown option: {arg}");
@@ -368,12 +378,17 @@ namespace PhotoAnalyzer
                     if (repathFrom == null || repathTo == null) return Invalid("people-repath requires --from <old-dir> --to <new-dir>.");
                     if (photos.Count > 0) return Invalid("people-repath takes no photo paths.");
                     break;
+                case "people-merge":
+                    if (peopleDb == null) return Invalid("people-merge requires --people-db <path>.");
+                    if (mergeInto == null) return Invalid("people-merge requires --into <canonical-name>.");
+                    if (photos.Count == 0) return Invalid("people-merge requires at least one duplicate name to absorb.");
+                    break;
             }
 
-            return new ParseResult(verb, album, sidecars, person, photos, reviewLimit, minScore, force, face, cluster, text, queries, outPath, baseline, facesDir, json, queryMode, xmp, concepts, blurAudit, blurThreshold, maxHashDistance, afterUtc, beforeUtc, place, peopleDb, repathFrom, repathTo, null);
+            return new ParseResult(verb, album, sidecars, person, photos, reviewLimit, minScore, force, face, cluster, text, queries, outPath, baseline, facesDir, json, queryMode, xmp, concepts, blurAudit, blurThreshold, maxHashDistance, afterUtc, beforeUtc, place, peopleDb, repathFrom, repathTo, null, mergeInto);
         }
 
         private static ParseResult Invalid(string error) =>
-            new ParseResult("", null, false, null, new string[0], 0, DefaultMinScore, false, null, null, null, null, null, null, null, false, null, false, false, false, 0.0, 0, null, null, null, null, null, null, error);
+            new ParseResult("", null, false, null, new string[0], 0, DefaultMinScore, false, null, null, null, null, null, null, null, false, null, false, false, false, 0.0, 0, null, null, null, null, null, null, error, null);
     }
 }

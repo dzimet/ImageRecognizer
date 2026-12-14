@@ -102,6 +102,8 @@ namespace PhotoAnalyzer.Implementations
             return people;
         }
 
+        private static string[] SplitAliases(string aliases) =>
+            aliases.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         // Read-only catalog view for the `people` inspection verb: identity,
         // aliases, portrait-of-record count, and the distinct albums those
         // portraits came from (cross-album provenance). Never mutates the DB.
@@ -302,6 +304,71 @@ namespace PhotoAnalyzer.Implementations
             }
             transaction.Commit();
             return updated;
+        }
+
+        // Unify a duplicate identity into a canonical one (catalog-only — the
+        // album-local linkage cache refreshes on the next analyze/rematch, when
+        // faces resolve against the surviving canonical template set).
+        // Returns the number of templates moved; -1 when source is missing or
+        // equals target. The source's name and aliases are absorbed by target.
+        public int Merge(string source, string target)
+        {
+            if (string.IsNullOrWhiteSpace(source) || string.IsNullOrWhiteSpace(target)) return -1;
+            if (source.Equals(target, StringComparison.OrdinalIgnoreCase)) return -1;
+
+            long? sourceId;
+            using (var sel = _connection.CreateCommand())
+            {
+                sel.CommandText = "SELECT id FROM people WHERE name = $n COLLATE NOCASE";
+                sel.Parameters.AddWithValue("$n", source);
+                sourceId = sel.ExecuteScalar() as long?;
+            }
+            if (sourceId == null) return -1;
+
+            using var transaction = _connection.BeginTransaction();
+            var targetId = GetOrCreatePersonId(target);
+
+            string AliasString(long id)
+            {
+                using var c = _connection.CreateCommand();
+                c.CommandText = "SELECT aliases FROM people WHERE id = $id";
+                c.Parameters.AddWithValue("$id", id);
+                return (string?)c.ExecuteScalar() ?? "";
+            }
+
+            var merged = new List<string>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { target };
+            foreach (var alias in SplitAliases(AliasString(targetId))
+                         .Concat(new[] { source })
+                         .Concat(SplitAliases(AliasString(sourceId!.Value))))
+                if (seen.Add(alias)) merged.Add(alias);
+
+            using (var update = _connection.CreateCommand())
+            {
+                update.CommandText = "UPDATE people SET aliases = $a WHERE id = $id";
+                update.Parameters.AddWithValue("$a", string.Join(", ", merged));
+                update.Parameters.AddWithValue("$id", targetId);
+                update.ExecuteNonQuery();
+            }
+
+            int moved;
+            using (var move = _connection.CreateCommand())
+            {
+                move.CommandText = "UPDATE templates SET person_id = $t WHERE person_id = $s";
+                move.Parameters.AddWithValue("$t", targetId);
+                move.Parameters.AddWithValue("$s", sourceId);
+                moved = move.ExecuteNonQuery();
+            }
+
+            using (var delete = _connection.CreateCommand())
+            {
+                delete.CommandText = "DELETE FROM people WHERE id = $id";
+                delete.Parameters.AddWithValue("$id", sourceId);
+                delete.ExecuteNonQuery();
+            }
+
+            transaction.Commit();
+            return moved;
         }
 
         public int TemplateCount()

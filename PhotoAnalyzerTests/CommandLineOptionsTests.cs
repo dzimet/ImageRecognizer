@@ -317,4 +317,19 @@ public class CommandLineOptionsTests
         // takes no photo paths
         Assert.NotNull(CommandLineOptions.Parse(new[] { "people", "extra.jpg" }).Error);
     }
+
+    [Fact]
+    public void PeopleMergeRequiresPeopleDbIntoAndAtLeastOneDuplicate()
+    {
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "people-merge" }).Error);
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "people-merge", "--people-db", "/c.db" }).Error);
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "people-merge", "--people-db", "/c.db", "--into", "Robert" }).Error);
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "analyze", "/p", "--into", "Robert" }).Error);
+
+        var ok = CommandLineOptions.Parse(new[] { "people-merge", "--people-db", "/c.db", "--into", "Robert", "Bob", "Bobby" });
+        Assert.Null(ok.Error);
+        Assert.Equal("people-merge", ok.Verb);
+        Assert.Equal("Robert", ok.MergeInto);
+        Assert.Equal(new[] { "Bob", "Bobby" }, ok.PhotoPaths);
+    }
 }

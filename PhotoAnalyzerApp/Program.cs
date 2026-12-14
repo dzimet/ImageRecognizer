@@ -20,6 +20,7 @@ if (parsed.Error != null)
 
 if (parsed.Verb == "people-import") return RunPeopleImport(parsed);
 if (parsed.Verb == "people-repath") return RunPeopleRepath(parsed);
+if (parsed.Verb == "people-merge") return RunPeopleMerge(parsed);
 if (parsed.Verb == "people")
     return RunPeople(parsed.PeopleDbPath ??
         (Environment.GetEnvironmentVariable("PHOTOANALYZER_PEOPLE_DB") is { Length: > 0 } peopleDbEnv2 ? peopleDbEnv2 : null),
@@ -1111,6 +1112,41 @@ static int RunPeopleRepath(ParseResult options)
     }
 
     Console.WriteLine($"re-pathed {catalogRows} catalog template(s) and {albumRows} album row(s): {options.RepathFrom} -> {options.RepathTo}");
+    return 0;
+}
+
+static int RunPeopleMerge(ParseResult options)
+{
+    if (!File.Exists(options.PeopleDbPath!))
+    {
+        Console.Error.WriteLine($"no catalog at {options.PeopleDbPath}");
+        return 1;
+    }
+
+    var canonical = options.MergeInto!;
+    using var catalog = new PeopleCatalog(options.PeopleDbPath!);
+    int moved = 0, mergedCount = 0;
+    foreach (var source in options.PhotoPaths)
+    {
+        var result = catalog.Merge(source, canonical);
+        if (result < 0)
+        {
+            Console.Error.WriteLine($"skipped {source}: not a catalog identity, or same as {canonical}");
+            continue;
+        }
+
+        moved += result;
+        mergedCount++;
+        Console.WriteLine($"merged {source} into {canonical} ({result} template(s))");
+    }
+
+    if (mergedCount == 0)
+    {
+        Console.Error.WriteLine("nothing merged.");
+        return 1;
+    }
+
+    Console.WriteLine($"merged {mergedCount} duplicate(s), {moved} template(s) total into {canonical}.");
     return 0;
 }
 
