@@ -34,3 +34,4 @@ models/
 *.lic
 testdata/
 faces.db
+__pycache__/

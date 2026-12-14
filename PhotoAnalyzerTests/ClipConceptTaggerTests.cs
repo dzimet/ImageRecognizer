@@ -159,4 +159,41 @@ public class ClipConceptTaggerTests
         Assert.NotNull(CommandLineOptions.Parse(new[] { "analyze", "/a", "--concepts" }).Error);
         Assert.Null(CommandLineOptions.Parse(new[] { "eval", "--album", "/a", "--concepts" }).Error);
     }
+
+    [Fact]
+    public void VocabularyEnvOverrideSelectsCustomFile()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "concepts-test-" + Guid.NewGuid().ToString("N") + ".txt");
+        File.WriteAllText(path, "alpha\nbeta\n# comment\ngamma\n");
+        var previous = Environment.GetEnvironmentVariable(ClipConceptTagger.VocabularyEnvVar);
+        try
+        {
+            Environment.SetEnvironmentVariable(ClipConceptTagger.VocabularyEnvVar, path);
+            Assert.True(ClipConceptTagger.IsVocabularyAvailable());
+            Assert.Equal(new[] { "alpha", "beta", "gamma" }, ClipConceptTagger.LoadVocabulary());
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(ClipConceptTagger.VocabularyEnvVar, previous);
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void VocabularyEnvOverrideMissingPathYieldsNoVocabulary()
+    {
+        var previous = Environment.GetEnvironmentVariable(ClipConceptTagger.VocabularyEnvVar);
+        try
+        {
+            Environment.SetEnvironmentVariable(
+                ClipConceptTagger.VocabularyEnvVar,
+                Path.Combine(Path.GetTempPath(), "no-such-concepts-" + Guid.NewGuid().ToString("N") + ".txt"));
+            Assert.False(ClipConceptTagger.IsVocabularyAvailable());
+            Assert.Empty(ClipConceptTagger.LoadVocabulary());
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(ClipConceptTagger.VocabularyEnvVar, previous);
+        }
+    }
 }

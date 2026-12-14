@@ -63,6 +63,7 @@ namespace PhotoAnalyzer.Implementations
     public sealed class ClipConceptTagger : IDisposable
     {
         public const string VocabularyFileName = "assets/concepts-v1.txt";
+        public const string VocabularyEnvVar = "PHOTOANALYZER_CONCEPTS";
         public const int DefaultTopK = 8;
         public const double DefaultThreshold = 0.26;
 
@@ -86,23 +87,26 @@ namespace PhotoAnalyzer.Implementations
             _cache = databasePath == null ? null : new SqliteConceptEmbeddings(databasePath);
         }
 
-        public static bool IsVocabularyAvailable()
+        public static string? ActiveVocabularyPath()
         {
-            for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
-                if (File.Exists(Path.Combine(dir.FullName, VocabularyFileName))) return true;
-            return File.Exists(Path.Combine(Directory.GetCurrentDirectory(), VocabularyFileName));
-        }
-
-        public static IReadOnlyList<string> LoadVocabulary()
-        {
-            string? path = null;
+            var env = Environment.GetEnvironmentVariable(VocabularyEnvVar);
+            if (!string.IsNullOrWhiteSpace(env))
+                return File.Exists(env) ? Path.GetFullPath(env) : null;
             for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
             {
                 var candidate = Path.Combine(dir.FullName, VocabularyFileName);
-                if (File.Exists(candidate)) { path = candidate; break; }
+                if (File.Exists(candidate)) return candidate;
             }
-            path ??= Path.Combine(Directory.GetCurrentDirectory(), VocabularyFileName);
-            if (!File.Exists(path)) return Array.Empty<string>();
+            var cwd = Path.Combine(Directory.GetCurrentDirectory(), VocabularyFileName);
+            return File.Exists(cwd) ? cwd : null;
+        }
+
+        public static bool IsVocabularyAvailable() => ActiveVocabularyPath() != null;
+
+        public static IReadOnlyList<string> LoadVocabulary()
+        {
+            var path = ActiveVocabularyPath();
+            if (path == null) return Array.Empty<string>();
             return File.ReadAllLines(path)
                 .Select(l => l.Trim())
                 .Where(l => l.Length > 0 && !l.StartsWith('#'))

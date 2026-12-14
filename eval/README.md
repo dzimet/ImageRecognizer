@@ -33,7 +33,8 @@ keeps `raw` available for A/B). Baseline (raw, mobilenetv2 era): overall 0.596 �
 title 1.000 / combo 0.600 / keyword 0.486 / rare 0.350. Current gate: **0.620**
 title 1.000 / combo 0.605 / keyword 0.529 / rare 0.400 — the ≥60% roadmap bar is
 met on the hard families, not just the titles. Caveat: the concept vocabulary
-shares the sample's keyword source, so expansion gains are an upper bound here.
+shares the sample's keyword source, so expansion gains are an upper bound here
+— the honest numbers are in **Vocabulary independence** below.
 
 **Tag hit rate + precision** — predicted = active description path (clip-concepts-v1
 top-5 when CLIP embeddings exist, MobileNetV2 otherwise), matched against each photo's metadata keywords. A prediction is
@@ -44,6 +45,52 @@ photos with ≥1 corroborated tag (the successor of the old "34% loose agreement
 deliberately **not** computed: gold carries ~25 context words per photo (seasons,
 moods, places) that no top-5 vision tag can cover — micro-F1 over it measured
 vocabulary mismatch, not vision quality (it scored 0.021).
+
+## Vocabulary independence (P2-8)
+
+The `concepts-v1.txt` vocabulary is mined from the same site's keywords as the
+gold set, so every vocab-affected number above is an **upper bound**. P2-8
+measured the honest version: `scripts/get_vocab_holdout.py` fetches 3,000
+photo records (metadata only) from the same source with **zero photo-id
+overlap** with the gold 400, and `scripts/build_concept_vocab.py` builds two
+independent vocabularies from it:
+
+- `assets/concepts-v2-4k.txt` — 4,023 concepts (top frequency; same budget as
+  v1, isolates *source* from *size*); covers 1,804 / 4,182 (43%) of distinct
+  gold keywords.
+- `assets/concepts-v2-indep.txt` — all 14,612 holdout concepts; covers
+  2,728 / 4,182 (65%).
+
+Select at runtime with `PHOTOANALYZER_CONCEPTS=<path>` (eval tag metric, query
+expansion, and analyze descriptions all follow it; the album's
+`concept_embeddings` cache is keyed per concept text so vocabs share it).
+
+Measured with `PHOTOANALYZER_CONCEPTS` swapped (same pinned models, same
+album):
+
+| vocab | source | size | tag hit | tag prec | tag F1 | recall@10 (queries-v1) |
+|---|---|---|---|---|---|---|
+| concepts-v1 | same as gold | 4,023 | 0.973 | 0.610 | **0.750** | 0.620 |
+| concepts-v2-4k | disjoint photos | 4,023 | 0.843 | 0.373 | **0.517** | 0.631 |
+| concepts-v2-indep | disjoint photos | 14,612 | 0.858 | 0.424 | **0.567** | 0.641 |
+
+**Quotable**: tag F1 ≈ **0.52–0.57 on a source-independent vocabulary** (vs
+0.199 MobileNetV2 — the Phase 2 exit claim survives independence), while
+0.750 remains the same-source ceiling. Recall is *not* vocab-limited:
+conceptmax beats raw (0.596) under every vocabulary tested, including
+disjoint ones — query expansion generalizes.
+
+**queries-v2.jsonl**: the v1 `rare` family turned out to be alphabetical
+keyword-prefix noise (gold for "ability" is a leadership-concept fish photo).
+v2 keeps title/keyword/combo families byte-identical and replaces `rare`
+with 20 curated natural-language rare-object queries
+("the monarch butterfly", "the operating theatre"…), each gold-verified
+against metadata. v2 is additive: **queries-v1 + baselines.json remain the
+frozen gate**; v2 numbers (conceptmax): v1 vocab 0.738, v2-4k 0.748,
+v2-indep 0.751 — rare family 0.99–1.00, i.e. concrete rare objects retrieve
+reliably once asked in human phrasing; the v1 rare number measured
+gold noise, not retrieval.
+
 
 **Face pair F1** — one face per portrait photo (largest box area); a pair is predicted
 same-person at cosine ≥ `FaceStageCodec.MatchThreshold` (0.45). Micro P/R/F1 over the

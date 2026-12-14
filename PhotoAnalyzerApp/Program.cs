@@ -193,7 +193,7 @@ static async Task<int> RunAnalyzeAsync(IServiceProvider provider, string album, 
 
         var sceneModel = conceptsActive ? ConceptSceneModelVersion : LocalOnnxImageAnalyzer.ModelVersion;
         var sceneParamsHash = conceptsActive
-            ? $"{sceneParams}|concepts-v1"
+            ? $"{sceneParams}|concepts:{Path.GetFileNameWithoutExtension(ClipConceptTagger.ActiveVocabularyPath()!)}"
             : sceneParams;
 
         var sceneCached = options.Force ? null

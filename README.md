@@ -27,8 +27,11 @@ automatically whenever the CLIP model is present (MobileNetV2 remains the
 fallback). The concept vocabulary embeddings build once per album (~4 min,
 cached in `faces.db`). Tag floor: `--min-score` (default 0.30) maps to the
 tuned cosine floor. Measured on the 400-photo sample: keyword hit rate
-0.973 (precision 0.610) vs 0.250/0.165 on MobileNetV2; caveat: the
-vocabulary shares its keyword source with the evaluation gold.
+0.973 (precision 0.610) vs 0.250/0.165 on MobileNetV2 — that 0.973 is a
+same-source upper bound; on a vocabulary built from a **disjoint** photo
+set (P2-8, `eval/README.md`) it is 0.843–0.858 hit / 0.373–0.424 precision,
+still 2.6–2.9x MobileNetV2. Alternative vocabularies are selectable via
+`PHOTOANALYZER_CONCEPTS=<file>`.
 
 ## XMP sidecars
 
@@ -66,8 +69,10 @@ similarity, so borderline groups can be judged at a glance.
 Queries are concept-expanded before embedding: the raw text vector is
 max-score-fused with a vocabulary-expanded variant (nearest concepts from
 `assets/concepts-v1.txt`), lifting text recall@10 from 0.596 to 0.620 on
-the frozen eval set. Expansion silently falls back to the raw query when
-the concept cache is not present; `eval --query-mode raw|mean|max|word|concept|conceptmax`
+the frozen eval set — and the lift holds (0.631–0.641) under source-independent
+vocabularies, so query expansion generalizes. Expansion silently falls back
+to the raw query when the concept cache is not present;
+`eval --query-mode raw|mean|max|word|concept|conceptmax`
 re-runs the A/B.
 
 ## Date & place search
