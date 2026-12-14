@@ -3,7 +3,7 @@
 # A predicted tag matches a ground-truth keyword when, beyond the normalized
 # whole-word containment rule, one line holds: the normalized prediction contains
 # the left side AND the normalized keyword contains the right side.
-# Encodes ImageNet-label -> freerangestock-keyword vocabulary bridges; additive only.
+# Encodes ImageNet-label -> reference-photograph keyword vocabulary bridges; additive only.
 retriever => dog
 poodle => dog
 terrier => dog

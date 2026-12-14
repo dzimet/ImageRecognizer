@@ -35,3 +35,6 @@ models/
 testdata/
 faces.db
 __pycache__/
+
+# Internal planning/review/prompt artifacts (kept local; never push to public repo)
+/internal-docs/

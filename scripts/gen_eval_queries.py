@@ -10,7 +10,7 @@ Query families (100 total, deterministic — same input metadata yields the same
   combo   30  two keywords co-occurring on a photo; expected = photos carrying BOTH
   rare    20  keyword unique to a single photo; expected = that photo
 
-Ground truth is the freerangestock keyword/title metadata itself: noisy, but frozen
+Ground truth is the reference-photograph keyword/title metadata itself: noisy, but frozen
 and external to every model we ship.
 """
 

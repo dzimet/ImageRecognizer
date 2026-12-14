@@ -31,10 +31,10 @@ or accepting the advisories.
    advisories' primary threat class (hostile image as remote attack vector)
    does not apply to the core loop.
 2. **Known semi-trusted paths are in-scope and still accepted:** dataset
-   fetch scripts (`scripts/get_sample_dataset.py`,
-   `scripts/get_vocab_holdout.py`) decode third-party stock JPEGs locally.
-   Blast radius on successful exploit = same user privileges the scripts
-   already have; these are dev-machine tools, never shipped.
+   fetch tooling (maintained outside this repo, in the separate `refphoto-fetch`
+   companion) decodes third-party reference-photograph JPEGs locally. Blast
+   radius on successful exploit = same user privileges those tools already
+   have; they are dev-machine utilities, never shipped.
 3. **No server/web exposure is implied by future features without revisiting
    this ADR.** If any surface ever decodes untrusted uploads (share/export
    review, web UI, remote ingest), this acceptance is void — fix by licensing

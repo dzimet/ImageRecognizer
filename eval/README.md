@@ -1,6 +1,6 @@
 # Frozen Evaluation Suite (v1)
 
-The measurement layer behind the roadmap's "you can check our numbers" claim.
+The measurement layer behind the "you can check our numbers" claim.
 Everything here is **frozen**: regenerating or editing any v1 file changes the meaning
 of historical baselines and requires a version bump (v2) plus a fresh baseline.
 CI reads these files; it never runs the generator.
@@ -15,7 +15,7 @@ PhotoAnalyzerApp eval --album testdata/sample --faces testdata/faces \
 ## Files
 | File | Role |
 |------|------|
-| `queries-v1.jsonl` | 100 frozen text queries with expected photo ids (generated deterministically by `scripts/gen_eval_queries.py` from freerangestock metadata, hand-reviewed) |
+| `queries-v1.jsonl` | 100 frozen text queries with expected photo ids (generated deterministically by `scripts/gen_eval_queries.py` from reference-photograph metadata, hand-reviewed) |
 | `tag-aliases-v1.txt` | additive ImageNet-label → keyword vocabulary bridges |
 | `face-pairs-v1.txt` | same/different face pair ground truth (`testdata/faces/`, via `scripts/get-testdata.sh`) |
 | `baselines.json` | published numbers + regression gate reference (schema `EvalMetrics`) |
@@ -31,7 +31,7 @@ raw query vector plus a concept-vocabulary-expanded variant (`q, c1..c5` from th
 nearest vocabulary concepts at cosine ≥ 0.60), max-score fusion (`--query-mode`
 keeps `raw` available for A/B). Baseline (raw, mobilenetv2 era): overall 0.596 —
 title 1.000 / combo 0.600 / keyword 0.486 / rare 0.350. Current gate: **0.620**
-title 1.000 / combo 0.605 / keyword 0.529 / rare 0.400 — the ≥60% roadmap bar is
+title 1.000 / combo 0.605 / keyword 0.529 / rare 0.400 — the ≥60% target bar is
 met on the hard families, not just the titles. Caveat: the concept vocabulary
 shares the sample's keyword source, so expansion gains are an upper bound here
 — the honest numbers are in **Vocabulary independence** below.
@@ -48,12 +48,12 @@ vocabulary mismatch, not vision quality (it scored 0.021).
 
 ## Vocabulary independence (P2-8)
 
-The `concepts-v1.txt` vocabulary is mined from the same site's keywords as the
+The `concepts-v1.txt` vocabulary is mined from the same corpus's keywords as the
 gold set, so every vocab-affected number above is an **upper bound**. P2-8
-measured the honest version: `scripts/get_vocab_holdout.py` fetches 3,000
-photo records (metadata only) from the same source with **zero photo-id
-overlap** with the gold 400, and `scripts/build_concept_vocab.py` builds two
-independent vocabularies from it:
+measured the honest version: a metadata-only holdout slice of 3,000 photo
+records (fetched out-of-repo by the `refphoto-fetch` companion) with **zero
+photo-id overlap** with the gold 400, and `scripts/build_concept_vocab.py`
+builds two independent vocabularies from it:
 
 - `assets/concepts-v2-4k.txt` — 4,023 concepts (top frequency; same budget as
   v1, isolates *source* from *size*); covers 1,804 / 4,182 (43%) of distinct
@@ -130,7 +130,7 @@ yet set up to produce. Exclusion is a protocol decision, not an oversight.
 points below baseline. Missing sections (e.g. no `--faces`) never trigger failures.
 
 ## Known limitations (honest list)
-- Ground truth = stock-photo keywords: noisy, English-centric, category-skewed.
+- Ground truth = reference-photograph keywords: noisy, English-centric, category-skewed.
 - Negation/multi-hop excluded by protocol rule (see policy above) — no expected-set rule exists.
 - Face pair set is small (20 pairs, 3 people) and celebrity-only.
 - Anchor corpus is COCO-flavored like the main suite; family-photo ground truth remains the gap.

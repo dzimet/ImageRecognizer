@@ -3,6 +3,12 @@
 
 Write alt text, basically. Describe the contents of a picture.
 
+## Architecture
+
+Pipeline, components, formats, and storage are described in
+[`DESIGN.md`](DESIGN.md); non-obvious technical decisions are recorded in
+[`docs/adr/`](docs/adr/).
+
 ## Prebuilt binaries
 Download a release archive (`photoanalyzer-<version>-<rid>.tar.gz` / `.zip` for
 linux-x64 and win-x64) and extract it. Models are **fetched automatically on the
@@ -37,7 +43,7 @@ version); the decision and threat model are documented in
 
 ## Concept tags
 Descriptions use a ~4k-concept vocabulary (`assets/concepts-v1.txt`, mined
-from stock-photo keywords) scored by CLIP prompt-ensemble cosine — enabled
+from reference-photograph keywords) scored by CLIP prompt-ensemble cosine — enabled
 automatically whenever the CLIP model is present (MobileNetV2 remains the
 fallback). The concept vocabulary embeddings build once per album (~4 min,
 cached in `faces.db`). Tag floor: `--min-score` (default 0.30) maps to the

@@ -2,7 +2,7 @@
 """Build assets/concepts-v1.txt: the concept vocabulary for the CLIP
 multi-label tag classifier (P2-1).
 
-Source: freerangestock keyword metadata (testdata/sample/metadata.jsonl).
+Source: reference-photograph keyword metadata (testdata/sample/metadata.jsonl).
 Normalization: lowercase, whitespace collapse, drop numeric/punct-only and
 >32-char entries, merge plurals into a more frequent singular.
 
