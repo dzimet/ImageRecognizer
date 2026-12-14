@@ -24,7 +24,7 @@ namespace PhotoAnalyzer.Implementations
     // not photo analysis — albums re-match against a restored catalog.
     public sealed class PeopleCatalog : IDisposable
     {
-        public const int SchemaVersion = 1;
+        public const int SchemaVersion = 2;
 
         private readonly SqliteConnection _connection;
 
@@ -48,6 +48,11 @@ namespace PhotoAnalyzer.Implementations
                     model_version TEXT NOT NULL
                 );
                 CREATE INDEX IF NOT EXISTS idx_templates_person ON templates(person_id);
+                CREATE TABLE IF NOT EXISTS albums (
+                    root TEXT PRIMARY KEY,
+                    first_seen_utc TEXT NOT NULL,
+                    last_seen_utc TEXT NOT NULL
+                );
                 """;
             command.ExecuteNonQuery();
 
@@ -124,6 +129,37 @@ namespace PhotoAnalyzer.Implementations
                     reader.GetString(0), aliases, checked((int)reader.GetInt64(2)), albums));
             }
             return people;
+        }
+
+        // Album registry (P3-6b): the album roots this catalog has seen, so
+        // cross-album features (search, propagation) can enumerate targets
+        // without separate config. Written on every catalog-backed operation;
+        // idempotent (re-seeing an album only bumps last_seen).
+        public void NoteAlbum(string albumRoot)
+        {
+            var root = PhotoKeys.Normalize(albumRoot);
+            if (root.Length > 1)
+                root = root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var now = DateTime.UtcNow.ToString("O");
+            using var command = _connection.CreateCommand();
+            command.CommandText = """
+                INSERT INTO albums (root, first_seen_utc, last_seen_utc)
+                VALUES ($r, $now, $now)
+                ON CONFLICT(root) DO UPDATE SET last_seen_utc = excluded.last_seen_utc
+                """;
+            command.Parameters.AddWithValue("$r", root);
+            command.Parameters.AddWithValue("$now", now);
+            command.ExecuteNonQuery();
+        }
+
+        public IReadOnlyList<string> GetAlbums()
+        {
+            using var command = _connection.CreateCommand();
+            command.CommandText = "SELECT root FROM albums ORDER BY root";
+            using var reader = command.ExecuteReader();
+            var albums = new List<string>();
+            while (reader.Read()) albums.Add(reader.GetString(0));
+            return albums;
         }
 
         public bool SetAliases(string person, string aliases)

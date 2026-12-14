@@ -21,6 +21,7 @@ namespace PhotoAnalyzer.Implementations
             _album = albumRepository;
             _catalog = catalog;
             _albumRoot = PhotoKeys.Normalize(albumRoot);
+            _catalog.NoteAlbum(_albumRoot);
         }
 
         public IReadOnlyList<string> GetPeople() => _catalog.GetPeople();

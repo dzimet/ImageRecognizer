@@ -121,6 +121,15 @@ public class PeopleCatalogTests : IDisposable
     }
 
     [Fact]
+    public void NoteAlbumIsIdempotentAndNormalized()
+    {
+        Assert.Empty(_catalog.GetAlbums());
+        _catalog.NoteAlbum("/photos/../photos/album2/");
+        _catalog.NoteAlbum("/photos/album2");
+        Assert.Equal(new[] { PhotoKeys.Normalize("/photos/album2") }, _catalog.GetAlbums());
+    }
+
+    [Fact]
     public void DefaultPathIsAppDataShaped()
     {
         var path = PeopleCatalog.DefaultPath();
@@ -164,6 +173,12 @@ public class CatalogFaceRepositoryTests : IDisposable
         Assert.Contains("alice", _catalog.GetPeople());
         Assert.Contains("alice", _album.GetPeople());
         Assert.Equal(1, _catalog.TemplateCount());
+    }
+
+    [Fact]
+    public void ConstructionRegistersAlbumInCatalogRegistry()
+    {
+        Assert.Contains(PhotoKeys.Normalize(_albumDir), _catalog.GetAlbums());
     }
 
     [Fact]
