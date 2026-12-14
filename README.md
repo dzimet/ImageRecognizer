@@ -20,6 +20,10 @@ release archives.
     scripts/get-model.sh
     dotnet build PhotoAnalyzerApp -c Release
 
+Restore prints open NU190x advisories for ImageSharp 3.1.12 (last free
+version); the decision and threat model are documented in
+`docs/adr/0003-dependency-risk-acceptance.md`.
+
 ## Concept tags
 Descriptions use a ~4k-concept vocabulary (`assets/concepts-v1.txt`, mined
 from stock-photo keywords) scored by CLIP prompt-ensemble cosine — enabled
