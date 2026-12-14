@@ -1,14 +1,14 @@
 {
   "Schema": 1,
-  "GeneratedUtc": "2026-12-13T22:33:12Z",
+  "GeneratedUtc": "2026-12-14T02:33:00Z",
   "Album": "testdata/sample",
   "TextRecall": {
-    "Overall": 0.5956309523809522,
+    "Overall": 0.6202857142857142,
     "ByFamily": {
       "title": 1,
-      "keyword": 0.4858333333333333,
-      "combo": 0.5996031746031747,
-      "rare": 0.35
+      "keyword": 0.5294444444444445,
+      "combo": 0.6048412698412698,
+      "rare": 0.4
     },
     "Queries": 100
   },

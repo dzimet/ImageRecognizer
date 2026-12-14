@@ -488,9 +488,28 @@ static async Task<int> RunSearchTextAsync(IServiceProvider provider, ParseResult
         return 1;
     }
 
-    var query = await embedder.EmbedTextAsync(options.Text!);
+    var queryVectors = new[] { await embedder.EmbedTextAsync(options.Text!) };
+    if (ClipConceptTagger.IsVocabularyAvailable())
+    {
+        ClipConceptTagger? queryTagger = null;
+        try
+        {
+            queryTagger = new ClipConceptTagger(embedder, Path.Combine(options.AlbumDirectory!, "faces.db"));
+            if (await queryTagger.TryPrepareCachedAsync())
+                queryVectors = await QueryEncoder.EncodeConceptMaxAsync(embedder, queryTagger, options.Text!);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"note: query expansion disabled ({ex.Message})");
+        }
+        finally
+        {
+            queryTagger?.Dispose();
+        }
+    }
+
     var ranked = all
-        .Select(kv => (kv.Key, Similarity: FaceMath.CosineSimilarity(query, kv.Value)))
+        .Select(kv => (kv.Key, Similarity: queryVectors.Max(qv => FaceMath.CosineSimilarity(qv, kv.Value))))
         .Where(kv => metadataFilter == null || metadataFilter.Contains(kv.Key))
         .OrderByDescending(kv => kv.Similarity)
         .Take(options.ReviewLimit)
@@ -759,6 +778,14 @@ static async Task<int> RunEvalAsync(IServiceProvider provider, string album, Par
         return 2;
     }
     var queries = EvalProtocol.LoadQueries(queriesPath);
+    var conceptExpandK = QueryEncoder.ExpandK;
+    var conceptExpandMinCos = QueryEncoder.ExpandMinCos;
+    if (Environment.GetEnvironmentVariable("EXPAND_TUNING") is { Length: > 0 } tune)
+    {
+        var parts = tune.Split(',');
+        conceptExpandK = int.Parse(parts[0]);
+        conceptExpandMinCos = double.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture);
+    }
 
     var vectors = provider.GetRequiredService<IImageEmbeddings>().GetAll(ClipImageEmbedder.ModelVersion);
     if (vectors.Count == 0)
@@ -768,13 +795,64 @@ static async Task<int> RunEvalAsync(IServiceProvider provider, string album, Par
     }
 
     var textEmbedder = provider.GetRequiredService<IClipTextEmbedder>();
+    ClipConceptTagger? queryConceptTagger = null;
+    var evalTaggerReady = false;
+    var queryModeForSetup = options.QueryMode ?? "conceptmax";
+    if (queryModeForSetup is "concept" or "conceptmax")
+    {
+        try
+        {
+            queryConceptTagger = new ClipConceptTagger(textEmbedder, Path.Combine(album, "faces.db"));
+            await queryConceptTagger.PrepareAsync(new Progress<string>(m => Console.Error.WriteLine(m)));
+            evalTaggerReady = true;
+        }
+        catch (Exception ex)
+        {
+            queryConceptTagger?.Dispose();
+            queryConceptTagger = null;
+            Console.Error.WriteLine($"note: concept expansion unavailable ({ex.Message})");
+        }
+    }
     var recallPerFamily = new Dictionary<string, List<double>>();
     var allRecall = new List<double>();
+    var queryMode = options.QueryMode ?? "conceptmax";
+    Console.Error.WriteLine($"query mode: {queryMode}");
     foreach (var query in queries)
     {
-        var queryVector = await textEmbedder.EmbedTextAsync(query.Query);
+        float[][] queryVectors;
+        switch (queryMode)
+        {
+            case "mean":
+                queryVectors = new[] { await QueryEncoder.EncodeMeanAsync(textEmbedder, query.Query) };
+                break;
+            case "max":
+                queryVectors = await QueryEncoder.EncodeVariantsAsync(textEmbedder, query.Query);
+                break;
+            case "word":
+                var words = query.Query.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Where(w => w.Length >= 3)
+                    .ToList();
+                var wordVecs = new List<float[]> { await textEmbedder.EmbedTextAsync(query.Query) };
+                foreach (var w in words.Distinct())
+                    wordVecs.Add(await textEmbedder.EmbedTextAsync(w));
+                queryVectors = wordVecs.ToArray();
+                break;
+            case "concept":
+            case "conceptmax":
+                var rawVec = await textEmbedder.EmbedTextAsync(query.Query);
+                var related = queryConceptTagger != null && evalTaggerReady
+                    ? queryConceptTagger.NearestConcepts(rawVec, conceptExpandK, conceptExpandMinCos)
+                    : new List<string>();
+                if (related.Count == 0) { queryVectors = new[] { rawVec }; break; }
+                var expanded = await textEmbedder.EmbedTextAsync(query.Query + ", " + string.Join(", ", related));
+                queryVectors = queryMode == "conceptmax" ? new[] { rawVec, expanded } : new[] { expanded };
+                break;
+            default:
+                queryVectors = new[] { await textEmbedder.EmbedTextAsync(query.Query) };
+                break;
+        }
         var ranked = vectors
-            .Select(kv => (File: Path.GetFileName(kv.Key), Score: FaceMath.CosineSimilarity(queryVector, kv.Value)))
+            .Select(kv => (File: Path.GetFileName(kv.Key), Score: queryVectors.Max(qv => FaceMath.CosineSimilarity(qv, kv.Value))))
             .OrderByDescending(x => x.Score)
             .Select(x => x.File)
             .ToList();

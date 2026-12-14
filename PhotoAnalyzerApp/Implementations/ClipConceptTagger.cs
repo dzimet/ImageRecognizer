@@ -154,6 +154,37 @@ namespace PhotoAnalyzer.Implementations
             }
         }
 
+        public Task<bool> TryPrepareCachedAsync()
+        {
+            var concepts = LoadVocabulary();
+            if (concepts.Count == 0 || _cache == null) return Task.FromResult(false);
+
+            var cached = _cache.GetAll(_modelVersion);
+            if (cached.Count < concepts.Count) return Task.FromResult(false);
+
+            var matrix = new float[concepts.Count][];
+            for (var i = 0; i < concepts.Count; i++)
+            {
+                if (!cached.TryGetValue(concepts[i], out var hit)) return Task.FromResult(false);
+                matrix[i] = hit;
+            }
+            _concepts = concepts;
+            _matrix = matrix;
+            return Task.FromResult(true);
+        }
+
+        public IReadOnlyList<string> NearestConcepts(float[] queryEmbedding, int k, double minCos)
+        {
+            var norm = FaceMath.L2Normalize(queryEmbedding);
+            var scored = new List<(string Concept, double Cos)>();
+            for (var i = 0; i < _concepts.Count; i++)
+            {
+                var cos = FaceMath.CosineSimilarity(norm, _matrix[i]);
+                if (cos >= minCos) scored.Add((_concepts[i], cos));
+            }
+            return scored.OrderByDescending(x => x.Cos).Take(k).Select(x => x.Concept).ToList();
+        }
+
         public IReadOnlyList<Tag> Classify(float[] imageEmbedding, int topK = DefaultTopK, double threshold = DefaultThreshold)
         {
             var scored = new List<(string Name, double Score)>();

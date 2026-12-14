@@ -74,6 +74,50 @@ public class ClipConceptTaggerTests
         Assert.Contains("animal", vocab);
     }
 
+    private sealed class DictionaryEmbedder : IClipTextEmbedder
+    {
+        private static readonly Dictionary<string, float[]> Map = new()
+        {
+            ["tent"] = new float[] { 1, 0, 0 },
+            ["banana"] = new float[] { 0, 1, 0 },
+            ["coral"] = new float[] { 0, 0, 1 },
+        };
+
+        public Task<float[]> EmbedTextAsync(string text) =>
+            Task.FromResult(Map.FirstOrDefault(kv => text.Contains(kv.Key, StringComparison.OrdinalIgnoreCase)).Value
+                            ?? new float[] { 0, 0, 0 });
+
+        public void Dispose() { }
+    }
+
+    [Fact]
+    public async Task NearestConceptsRanksByCosineSimilarity()
+    {
+        var tagger = new ClipConceptTagger(new DictionaryEmbedder());
+        await tagger.PrepareAsync(null, new[] { "tent", "banana", "coral" });
+        var query = new float[] { 1, 0, 0 };
+        var near = tagger.NearestConcepts(query, 3, 0.5);
+        Assert.Equal(new[] { "tent" }, near);
+    }
+
+    [Fact]
+    public async Task TryPrepareCachedAsyncFailsWithoutCache()
+    {
+        var tagger = new ClipConceptTagger(new StubTextEmbedder());
+        Assert.False(await tagger.TryPrepareCachedAsync());
+    }
+
+    [Fact]
+    public async Task EncodeConceptMaxFallsBackToRawWithoutTaggerOrMatches()
+    {
+        var vectors = await QueryEncoder.EncodeConceptMaxAsync(new StubTextEmbedder(), null, "whatever");
+        Assert.Single(vectors);
+
+        var (tagger, _) = await BuildTagger("tent", "banana", "coral");
+        var noMatch = await QueryEncoder.EncodeConceptMaxAsync(new StubTextEmbedder(), tagger, "zqxjv wplkt mnbzz");
+        Assert.Single(noMatch);
+    }
+
     [Fact]
     public void VocabularyAssetIsAvailableFromRepo()
     {

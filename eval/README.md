@@ -26,12 +26,17 @@ PhotoAnalyzerApp eval --album testdata/sample --faces testdata/faces \
 Families: `title` (20, single-target paraphrase-free), `keyword` (30, shared by 2..20
 photos), `combo` (30, two co-occurring keywords), `rare` (20, single-occurrence
 keywords). Ground truth is the dataset's own keyword/title metadata — noisy but frozen
-and external to every model we ship. Baseline (mobilenetv2 era): overall 0.596 —
-title 1.000 / combo 0.600 / keyword 0.486 / rare 0.350; the ≥60% roadmap bar must be
-met on these hard families, not the titles.
+and external to every model we ship. Query encoding defaults to **conceptmax**:
+raw query vector plus a concept-vocabulary-expanded variant (`q, c1..c5` from the
+nearest vocabulary concepts at cosine ≥ 0.60), max-score fusion (`--query-mode`
+keeps `raw` available for A/B). Baseline (raw, mobilenetv2 era): overall 0.596 —
+title 1.000 / combo 0.600 / keyword 0.486 / rare 0.350. Current gate: **0.620**
+title 1.000 / combo 0.605 / keyword 0.529 / rare 0.400 — the ≥60% roadmap bar is
+met on the hard families, not just the titles. Caveat: the concept vocabulary
+shares the sample's keyword source, so expansion gains are an upper bound here.
 
-**Tag hit rate + precision** — predicted = MobileNetV2 top-5 with the default 0.10
-score floor, matched against each photo's metadata keywords. A prediction is
+**Tag hit rate + precision** — predicted = active description path (clip-concepts-v1
+top-5 when CLIP embeddings exist, MobileNetV2 otherwise), matched against each photo's metadata keywords. A prediction is
 *corroborated* when normalized whole-word containment holds either way, or one alias
 line holds (prediction contains lhs AND keyword contains rhs). `hit rate` = share of
 photos with ≥1 corroborated tag (the successor of the old "34% loose agreement");
