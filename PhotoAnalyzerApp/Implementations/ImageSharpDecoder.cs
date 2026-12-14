@@ -13,7 +13,7 @@ namespace PhotoAnalyzer.Implementations
     {
         public RgbImage LoadRgb(string path, int width, int height)
         {
-            path = FFmpegBridge.ResolveDecodePath(path);
+            path = ImageByteResolver.ResolveDecodePath(path);
             if (width <= 0) throw new ArgumentOutOfRangeException(nameof(width));
             if (height <= 0) throw new ArgumentOutOfRangeException(nameof(height));
 
@@ -31,7 +31,7 @@ namespace PhotoAnalyzer.Implementations
         // centered size x size window.
         public RgbImage LoadRgbCenterCrop(string path, int size)
         {
-            path = FFmpegBridge.ResolveDecodePath(path);
+            path = ImageByteResolver.ResolveDecodePath(path);
             if (size <= 0) throw new ArgumentOutOfRangeException(nameof(size));
 
             using var image = Image.Load<Rgb24>(path);
@@ -49,7 +49,7 @@ namespace PhotoAnalyzer.Implementations
 
         public LetterboxDecode LoadRgbLetterbox(string path, int size)
         {
-            path = FFmpegBridge.ResolveDecodePath(path);
+            path = ImageByteResolver.ResolveDecodePath(path);
             if (size <= 0) throw new ArgumentOutOfRangeException(nameof(size));
 
             using var image = Image.Load<Rgb24>(path);

@@ -61,7 +61,7 @@ namespace PhotoAnalyzer.Implementations
 
         public static double ScoreFile(string path)
         {
-            path = FFmpegBridge.ResolveDecodePath(path);
+            path = ImageByteResolver.ResolveDecodePath(path);
             using var image = Image.Load<Rgb24>(path);
             return LaplacianVariance(image);
         }

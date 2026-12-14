@@ -123,6 +123,21 @@ reliably carry EXIF/GPS into the temp JPEG, so HEIC photos get descriptions,
 tags, faces and similarity search, but `--after`/`--place` date/place filtering
 may not work (a dedicated HEIF EXIF reader is not yet implemented).
 
+## Camera RAW
+Per ADR-0002, TIFF-based RAW (`.cr2/.nef/.arw/.dng/.rw2/.orf`) is handled by
+extracting the **embedded JPEG preview** the camera already writes, in-house —
+no demosaic (the models see ≤512px, so the preview is all that is needed) and no
+native-lib dependency. A small TIFF/EXIF walker follows the IFD chain to the
+`JPEGInterchangeFormat`/`Length` preview (IFD0 or IFD1), accepts single-strip
+JPEG, honours both byte orders, bounds-checks every declared offset/length, and
+falls back to an SOI→EOI marker scan. The extracted JPEG feeds the normal
+pipeline, so RAW photos get the same tags, faces, sharpness, perceptual hash and
+CLIP similarity as JPEGs. Files with no recoverable preview log-and-skip with an
+actionable message rather than crashing. Plain `.tif`/`.tiff` stay **excluded**
+(ImageSharp 3.1.12 has an unpatched BigTIFF DoS); the RAW path never reaches
+that decoder. As with the ffmpeg bridge, EXIF/GPS come from the preview JPEG,
+so `--after`/`--place` filtering is not guaranteed for RAW.
+
 ## Machine-readable output
 `search`, `find-similar`, `enroll` and `review` accept `--json` for stable,
 versioned (`"Schema": 1`) JSON output suitable for scripting.

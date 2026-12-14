@@ -75,15 +75,15 @@ public class FFmpegBridgeTests : IDisposable
     [Fact]
     public void EnumerationAdoptsBridgeableContainers()
     {
-        foreach (var name in new[] { "a.heic", "b.heif", "c.avif", "d.jpg", "e.tif", "f.nef" })
+        foreach (var name in new[] { "a.heic", "b.heif", "c.avif", "d.jpg", "e.tif", "f.psd" })
             File.WriteAllText(Path.Combine(_dir, name), "x");
         var listed = new FilePhotoRepository().EnumerateImages(_dir).Select(Path.GetFileName).ToList();
         Assert.Contains("a.heic", listed);
         Assert.Contains("b.heif", listed);
         Assert.Contains("c.avif", listed);
         Assert.Contains("d.jpg", listed);
-        Assert.DoesNotContain("e.tif", listed);
-        Assert.DoesNotContain("f.nef", listed);
+        Assert.DoesNotContain("e.tif", listed); // BigTIFF DoS, still excluded
+        Assert.DoesNotContain("f.psd", listed);
     }
 
     [Fact]

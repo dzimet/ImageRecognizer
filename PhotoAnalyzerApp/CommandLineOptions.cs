@@ -21,7 +21,7 @@ namespace PhotoAnalyzer
         string? BaselinePath,
         string? FacesDir,
         bool Json,
-        string QueryMode,
+        string? QueryMode,
         bool Xmp,
         bool ConceptTags,
         bool BlurAudit,
@@ -150,7 +150,7 @@ namespace PhotoAnalyzer
             string? facesDir = null;
             var json = false;
             var xmp = false;
-            string queryMode = null;
+            string? queryMode = null;
             var concepts = false;
             var blurAudit = false;
             var blurThreshold = Sharpness.DefaultBlurThreshold;

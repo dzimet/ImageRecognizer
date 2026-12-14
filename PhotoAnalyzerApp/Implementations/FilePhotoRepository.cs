@@ -13,7 +13,10 @@ namespace PhotoAnalyzer.Implementations
             // .tif/.tiff intentionally excluded: ImageSharp 3.1.x has an unpatched BigTIFF DoS (GHSA-wmxv-xphr-5c9g).
             ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp",
             // .heic/.heif/.avif require ffmpeg on PATH (ADR-0002 bridge); without it they log-and-skip.
-            ".heic", ".heif", ".avif"
+            ".heic", ".heif", ".avif",
+            // TIFF-based RAW (ADR-0002): embedded JPEG preview extracted in-house,
+            // never handed to ImageSharp's TIFF decoder (which is why plain .tif stays excluded above).
+            ".cr2", ".nef", ".arw", ".dng", ".rw2", ".orf"
         };
 
         public IEnumerable<string> EnumerateImages(string rootDirectory)

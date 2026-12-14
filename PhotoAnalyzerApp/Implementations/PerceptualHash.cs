@@ -31,7 +31,7 @@ namespace PhotoAnalyzer.Implementations
 
         public static ulong DHashFile(string path)
         {
-            path = FFmpegBridge.ResolveDecodePath(path);
+            path = ImageByteResolver.ResolveDecodePath(path);
             using var image = Image.Load<Rgb24>(path);
             return DHash(image);
         }

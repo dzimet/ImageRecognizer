@@ -15,7 +15,7 @@ namespace PhotoAnalyzer.Implementations
     {
         public static PhotoExif? Read(string path)
         {
-            path = FFmpegBridge.ResolveDecodePath(path);
+            path = ImageByteResolver.ResolveDecodePath(path);
             var info = Image.Identify(path);
             var exif = info?.Metadata.ExifProfile;
             if (exif == null) return null;
