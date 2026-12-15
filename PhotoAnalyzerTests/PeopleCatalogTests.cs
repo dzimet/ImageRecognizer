@@ -239,6 +239,25 @@ public class CatalogFaceRepositoryTests : IDisposable
     }
 
     [Fact]
+    public void RematchUnmatchedAgainstDryRunReportsWithoutWriting()
+    {
+        var face = new FaceDetection(1, 2, 30, 40, 0.9f, new float[0]);
+        _album.ReplacePhotoFaces("/shots/y.jpg", new[] { new MatchedFace(face, EmbA2, null) });
+        var templates = new (string, float[])[] { ("alice", EmbA) };
+
+        // dry-run reports the match but leaves the face unmatched and creates no person
+        var preview = _album.RematchUnmatchedAgainst(templates, 0.45, apply: false);
+        Assert.Equal(new[] { "/shots/y.jpg" }, preview);
+        Assert.Single(_album.GetUnmatchedFaces(10));
+
+        // apply writes the linkage
+        var applied = _album.RematchUnmatchedAgainst(templates, 0.45, apply: true);
+        Assert.Equal(new[] { "/shots/y.jpg" }, applied);
+        Assert.Equal(new[] { "/shots/y.jpg" }, _album.FindPersonPhotos("alice").Select(p => p.PhotoPath));
+        Assert.Empty(_album.GetUnmatchedFaces(10));
+    }
+
+    [Fact]
     public void ReplacePhotoFacesCreatesLinkageRowsForCatalogNames()
     {
         var face = new FaceDetection(1, 2, 30, 40, 0.9f, new float[0]);

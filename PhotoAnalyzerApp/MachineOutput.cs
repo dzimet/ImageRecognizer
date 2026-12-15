@@ -91,6 +91,19 @@ namespace PhotoAnalyzer
         int Count,
         IReadOnlyList<PeopleEntryDto> People);
 
+    public sealed record PeopleSyncEntryDto(
+        string Album,
+        bool Present,
+        int Photos);
+
+    public sealed record PeopleSyncPayload(
+        int Schema,
+        string Verb,
+        bool Apply,
+        int AlbumCount,
+        int PhotoCount,
+        IReadOnlyList<PeopleSyncEntryDto> Albums);
+
     public static class MachineOutput
     {
         public const int Schema = 1;

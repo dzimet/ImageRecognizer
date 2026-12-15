@@ -332,4 +332,25 @@ public class CommandLineOptionsTests
         Assert.Equal("Robert", ok.MergeInto);
         Assert.Equal(new[] { "Bob", "Bobby" }, ok.PhotoPaths);
     }
+
+    [Fact]
+    public void PeopleSyncRequiresPeopleDbAndParsesAlbumsApplyJson()
+    {
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "people-sync" }).Error);
+
+        var ok = CommandLineOptions.Parse(new[] { "people-sync", "--people-db", "/c.db", "/a", "/b", "--apply", "--json" });
+        Assert.Null(ok.Error);
+        Assert.Equal("people-sync", ok.Verb);
+        Assert.Equal(new[] { "/a", "/b" }, ok.PhotoPaths);
+        Assert.True(ok.Apply);
+        Assert.True(ok.Json);
+
+        // bare people-sync is a valid dry-run over all registered albums
+        var dry = CommandLineOptions.Parse(new[] { "people-sync", "--people-db", "/c.db" });
+        Assert.Null(dry.Error);
+        Assert.False(dry.Apply);
+
+        // --apply only applies to people-sync
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "analyze", "/p", "--apply" }).Error);
+    }
 }

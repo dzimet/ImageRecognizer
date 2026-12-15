@@ -435,13 +435,64 @@ namespace PhotoAnalyzer.Implementations
 
         // Catalog variant: templates come from the central people catalog as
         // (name, embedding) pairs; names are resolved to album-local person ids
-        // on demand. Same matching semantics as RematchUnmatched.
-        public IReadOnlyList<string> RematchUnmatchedAgainst(IReadOnlyList<(string Name, float[] Embedding)> catalogTemplates, double threshold)
+        // on demand. Same matching semantics as RematchUnmatched. With
+        // apply=false this is a side-effect-free preview (no person rows, no
+        // updates) that returns the photo paths that WOULD be relabeled.
+        public IReadOnlyList<string> RematchUnmatchedAgainst(IReadOnlyList<(string Name, float[] Embedding)> catalogTemplates, double threshold, bool apply = true)
         {
-            var templates = new List<(long PersonId, float[] Embedding)>();
-            foreach (var (name, embedding) in catalogTemplates)
-                templates.Add((GetOrCreatePersonId(name), embedding));
-            return RematchUnmatchedAgainstTemplates(templates, threshold);
+            if (catalogTemplates.Count == 0) return new List<string>();
+
+            var affected = new HashSet<string>();
+            var nameToId = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+            using var transaction = _connection.BeginTransaction();
+            using (var select = _connection.CreateCommand())
+            using (var update = _connection.CreateCommand())
+            {
+                select.CommandText = "SELECT id, photo_path, embedding FROM faces WHERE person_id IS NULL ORDER BY id";
+                update.CommandText = "UPDATE faces SET person_id = $person, similarity = $sim, cluster_id = NULL WHERE id = $id";
+                update.Parameters.AddWithValue("$person", 0L);
+                update.Parameters.AddWithValue("$sim", 0.0);
+                update.Parameters.AddWithValue("$id", 0L);
+
+                using var reader = select.ExecuteReader();
+                var pending = new List<(long Id, string PhotoPath, float[] Embedding)>();
+                while (reader.Read())
+                    pending.Add((reader.GetInt64(0), reader.GetString(1), FromBytes(ReadBlob(reader, 2))));
+
+                foreach (var (id, photoPath, embedding) in pending)
+                {
+                    string? bestName = null;
+                    var bestSimilarity = double.MinValue;
+                    foreach (var (name, template) in catalogTemplates)
+                    {
+                        var similarity = FaceMath.CosineSimilarity(embedding, template);
+                        if (similarity > bestSimilarity)
+                        {
+                            bestSimilarity = similarity;
+                            bestName = name;
+                        }
+                    }
+                    if (bestSimilarity < threshold || bestName == null) continue;
+
+                    if (apply)
+                    {
+                        if (!nameToId.TryGetValue(bestName, out var personId))
+                        {
+                            personId = GetOrCreatePersonId(bestName);
+                            nameToId[bestName] = personId;
+                        }
+                        update.Parameters["$person"].Value = personId;
+                        update.Parameters["$sim"].Value = (float)bestSimilarity;
+                        update.Parameters["$id"].Value = id;
+                        update.ExecuteNonQuery();
+                    }
+
+                    affected.Add(photoPath);
+                }
+            }
+            if (apply) transaction.Commit();
+            else transaction.Rollback();
+            return new List<string>(affected);
         }
 
         private IReadOnlyList<string> RematchUnmatchedAgainstTemplates(List<(long PersonId, float[] Embedding)> templates, double threshold)

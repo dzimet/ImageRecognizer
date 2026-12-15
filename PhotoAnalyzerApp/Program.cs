@@ -21,6 +21,7 @@ if (parsed.Error != null)
 if (parsed.Verb == "people-import") return RunPeopleImport(parsed);
 if (parsed.Verb == "people-repath") return RunPeopleRepath(parsed);
 if (parsed.Verb == "people-merge") return RunPeopleMerge(parsed);
+if (parsed.Verb == "people-sync") return RunPeopleSync(parsed);
 if (parsed.Verb == "people")
     return RunPeople(parsed.PeopleDbPath ??
         (Environment.GetEnvironmentVariable("PHOTOANALYZER_PEOPLE_DB") is { Length: > 0 } peopleDbEnv2 ? peopleDbEnv2 : null),
@@ -1147,6 +1148,74 @@ static int RunPeopleMerge(ParseResult options)
     }
 
     Console.WriteLine($"merged {mergedCount} duplicate(s), {moved} template(s) total into {canonical}.");
+    return 0;
+}
+
+static int RunPeopleSync(ParseResult options)
+{
+    var catalogPath = options.PeopleDbPath!;
+    if (!File.Exists(catalogPath))
+    {
+        Console.Error.WriteLine($"no catalog at {catalogPath}");
+        return 1;
+    }
+
+    static string NormalizeAlbumRoot(string p)
+    {
+        var r = PhotoKeys.Normalize(p);
+        return r.Length > 1 ? r.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) : r;
+    }
+
+    List<(string Name, float[] Embedding)> templates;
+    List<string> albumRoots;
+    using (var catalog = new PeopleCatalog(catalogPath))
+    {
+        templates = catalog.GetTemplates().ToList();
+        albumRoots = options.PhotoPaths.Count > 0
+            ? options.PhotoPaths.Select(NormalizeAlbumRoot).ToList()
+            : catalog.GetAlbums().ToList();
+    }
+
+    if (templates.Count == 0)
+    {
+        Console.Error.WriteLine("catalog has no templates; nothing to propagate.");
+        return 0;
+    }
+
+    var threshold = FaceStageCodec.MatchThreshold;
+    var entries = new List<PeopleSyncEntryDto>();
+    var totalPhotos = 0;
+    foreach (var root in albumRoots)
+    {
+        var albumDb = Path.Combine(root, "faces.db");
+        if (!File.Exists(albumDb))
+        {
+            entries.Add(new PeopleSyncEntryDto(root, false, 0));
+            continue;
+        }
+
+        using var album = new SqliteFaceRepository(albumDb);
+        var affected = album.RematchUnmatchedAgainst(templates, threshold, apply: options.Apply);
+        entries.Add(new PeopleSyncEntryDto(root, true, affected.Count));
+        totalPhotos += affected.Count;
+    }
+
+    if (options.Json)
+    {
+        Console.WriteLine(MachineOutput.ToJson(new PeopleSyncPayload(
+            MachineOutput.Schema, "people-sync", options.Apply, albumRoots.Count, totalPhotos, entries)));
+        return 0;
+    }
+
+    var word = options.Apply ? "relabeled" : "would relabel";
+    Console.WriteLine($"people sync ({(options.Apply ? "applied" : "dry-run")}): {templates.Count} template(s), {albumRoots.Count} album(s), {totalPhotos} photo(s) {word}");
+    foreach (var e in entries)
+    {
+        if (!e.Present) { Console.WriteLine($"  {e.Album}: skipped (no faces.db)"); continue; }
+        Console.WriteLine($"  {e.Album}: {e.Photos} photo(s) {word}");
+    }
+    if (!options.Apply && totalPhotos > 0)
+        Console.WriteLine("re-run with --apply to write; then analyze the affected albums to refresh descriptions.");
     return 0;
 }
 

@@ -34,7 +34,8 @@ namespace PhotoAnalyzer
         string? RepathFrom,
         string? RepathTo,
         string? Error,
-        string? MergeInto);
+        string? MergeInto,
+        bool Apply);
 
     public static class CommandLineOptions
     {
@@ -63,6 +64,8 @@ namespace PhotoAnalyzer
                                              [--album <moved-album>]
               PhotoAnalyzerApp people-merge --people-db <file> --into <canonical> <duplicate...>
                                              (unify duplicate catalog identities)
+              PhotoAnalyzerApp people-sync --people-db <file> [<album-dir>...] [--apply]
+                                             (preview label propagation across albums; --apply writes)
 
             Exit codes: 0 success; 1 usage error or unrecoverable failure;
             2 partial failure (analyze/enroll with failed photos, eval baseline regression).
@@ -99,7 +102,7 @@ namespace PhotoAnalyzer
             (exit 2 on >2pt regression). --faces enables the face-pair metric.
             """;
 
-        private static readonly string[] Verbs = { "analyze", "enroll", "search", "review", "label", "find-similar", "audit", "dedup", "eval", "people", "people-import", "people-repath", "people-merge" };
+        private static readonly string[] Verbs = { "analyze", "enroll", "search", "review", "label", "find-similar", "audit", "dedup", "eval", "people", "people-import", "people-repath", "people-merge", "people-sync" };
 
         public static bool TryParseDateFilter(string value, out DateTime utc, bool endOfDay = false)
         {
@@ -119,7 +122,7 @@ namespace PhotoAnalyzer
             if (args.Length == 0)
                 return Invalid("An album directory or command is required.");
             if (args[0] is "-h" or "--help")
-                return new ParseResult("help", null, false, null, new string[0], 0, DefaultMinScore, false, null, null, null, null, null, null, null, false, null, false, false, false, 0.0, 0, null, null, null, null, null, null, null, null);
+                return new ParseResult("help", null, false, null, new string[0], 0, DefaultMinScore, false, null, null, null, null, null, null, null, false, null, false, false, false, 0.0, 0, null, null, null, null, null, null, null, null, false);
 
             string verb;
             string[] rest;
@@ -164,6 +167,7 @@ namespace PhotoAnalyzer
             string? peopleDb = null;
             string? repathFrom = null, repathTo = null;
             string? mergeInto = null;
+            var apply = false;
 
             for (var i = 0; i < rest.Length; i++)
             {
@@ -230,8 +234,8 @@ namespace PhotoAnalyzer
                         baseline = rest[++i];
                         break;
                     case "--json":
-                        if (verb is not ("search" or "find-similar" or "enroll" or "review" or "audit" or "dedup" or "people"))
-                            return Invalid("--json only applies to search, find-similar, enroll, review, audit, dedup or people.");
+                        if (verb is not ("search" or "find-similar" or "enroll" or "review" or "audit" or "dedup" or "people" or "people-sync"))
+                            return Invalid("--json only applies to search, find-similar, enroll, review, audit, dedup, people or people-sync.");
                         json = true;
                         break;
                     case "--faces":
@@ -287,8 +291,8 @@ namespace PhotoAnalyzer
                         place = rest[i];
                         break;
                     case "--people-db":
-                        if (verb is not ("analyze" or "enroll" or "label" or "review" or "people" or "people-import" or "people-repath" or "people-merge"))
-                            return Invalid("--people-db only applies to analyze, enroll, label, review, people, people-import, people-repath or people-merge.");
+                        if (verb is not ("analyze" or "enroll" or "label" or "review" or "people" or "people-import" or "people-repath" or "people-merge" or "people-sync"))
+                            return Invalid("--people-db only applies to analyze, enroll, label, review, people, people-import, people-repath, people-merge or people-sync.");
                         if (i + 1 >= rest.Length || string.IsNullOrWhiteSpace(rest[++i]))
                             return Invalid("--people-db requires a path.");
                         peopleDb = rest[i];
@@ -308,6 +312,10 @@ namespace PhotoAnalyzer
                         if (i + 1 >= rest.Length || string.IsNullOrWhiteSpace(rest[++i]))
                             return Invalid("--into requires a canonical person name.");
                         mergeInto = rest[i];
+                        break;
+                    case "--apply":
+                        if (verb != "people-sync") return Invalid("--apply only applies to people-sync.");
+                        apply = true;
                         break;
                     default:
                         if (arg.StartsWith('-')) return Invalid($"Unknown option: {arg}");
@@ -383,12 +391,15 @@ namespace PhotoAnalyzer
                     if (mergeInto == null) return Invalid("people-merge requires --into <canonical-name>.");
                     if (photos.Count == 0) return Invalid("people-merge requires at least one duplicate name to absorb.");
                     break;
+                case "people-sync":
+                    if (peopleDb == null) return Invalid("people-sync requires --people-db <path>.");
+                    break;
             }
 
-            return new ParseResult(verb, album, sidecars, person, photos, reviewLimit, minScore, force, face, cluster, text, queries, outPath, baseline, facesDir, json, queryMode, xmp, concepts, blurAudit, blurThreshold, maxHashDistance, afterUtc, beforeUtc, place, peopleDb, repathFrom, repathTo, null, mergeInto);
+            return new ParseResult(verb, album, sidecars, person, photos, reviewLimit, minScore, force, face, cluster, text, queries, outPath, baseline, facesDir, json, queryMode, xmp, concepts, blurAudit, blurThreshold, maxHashDistance, afterUtc, beforeUtc, place, peopleDb, repathFrom, repathTo, null, mergeInto, apply);
         }
 
         private static ParseResult Invalid(string error) =>
-            new ParseResult("", null, false, null, new string[0], 0, DefaultMinScore, false, null, null, null, null, null, null, null, false, null, false, false, false, 0.0, 0, null, null, null, null, null, null, error, null);
+            new ParseResult("", null, false, null, new string[0], 0, DefaultMinScore, false, null, null, null, null, null, null, null, false, null, false, false, false, 0.0, 0, null, null, null, null, null, null, error, null, false);
     }
 }
