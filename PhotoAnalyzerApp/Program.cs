@@ -22,6 +22,7 @@ if (parsed.Verb == "people-import") return RunPeopleImport(parsed);
 if (parsed.Verb == "people-repath") return RunPeopleRepath(parsed);
 if (parsed.Verb == "people-merge") return RunPeopleMerge(parsed);
 if (parsed.Verb == "people-sync") return RunPeopleSync(parsed);
+if (parsed.Verb == "people-search") return RunPeopleSearch(parsed);
 if (parsed.Verb == "people")
     return RunPeople(parsed.PeopleDbPath ??
         (Environment.GetEnvironmentVariable("PHOTOANALYZER_PEOPLE_DB") is { Length: > 0 } peopleDbEnv2 ? peopleDbEnv2 : null),
@@ -1216,6 +1217,66 @@ static int RunPeopleSync(ParseResult options)
     }
     if (!options.Apply && totalPhotos > 0)
         Console.WriteLine("re-run with --apply to write; then analyze the affected albums to refresh descriptions.");
+    return 0;
+}
+
+static int RunPeopleSearch(ParseResult options)
+{
+    var catalogPath = options.PeopleDbPath!;
+    if (!File.Exists(catalogPath))
+    {
+        Console.Error.WriteLine($"no catalog at {catalogPath}");
+        return 1;
+    }
+
+    static string NormalizeAlbumRoot(string p)
+    {
+        var r = PhotoKeys.Normalize(p);
+        return r.Length > 1 ? r.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) : r;
+    }
+
+    List<float[]> templates;
+    List<string> albumRoots;
+    using (var catalog = new PeopleCatalog(catalogPath))
+    {
+        templates = catalog.GetTemplates()
+            .Where(t => t.Name.Equals(options.Person!, StringComparison.OrdinalIgnoreCase))
+            .Select(t => t.Embedding)
+            .ToList();
+        albumRoots = options.PhotoPaths.Count > 0
+            ? options.PhotoPaths.Select(NormalizeAlbumRoot).ToList()
+            : catalog.GetAlbums().ToList();
+    }
+
+    if (templates.Count == 0)
+    {
+        Console.Error.WriteLine($"no catalog templates for person: {options.Person}");
+        return 1;
+    }
+
+    var threshold = FaceStageCodec.MatchThreshold;
+    var hits = new List<PeopleSearchResultDto>();
+    foreach (var root in albumRoots)
+    {
+        var albumDb = Path.Combine(root, "faces.db");
+        if (!File.Exists(albumDb)) continue;
+        using var album = new SqliteFaceRepository(albumDb);
+        foreach (var (photoPath, similarity) in album.SearchFacesAgainst(templates, threshold))
+            hits.Add(new PeopleSearchResultDto(root, photoPath, MachineOutput.Round(similarity)));
+    }
+
+    var ordered = hits.OrderByDescending(h => h.Similarity).Take(options.ReviewLimit).ToList();
+
+    if (options.Json)
+    {
+        Console.WriteLine(MachineOutput.ToJson(new PeopleSearchPayload(
+            MachineOutput.Schema, "people-search", catalogPath, options.Person!, ordered.Count, ordered)));
+        return 0;
+    }
+
+    Console.WriteLine($"people search '{options.Person}': {ordered.Count} photo(s) across {albumRoots.Count} album(s)");
+    foreach (var h in ordered)
+        Console.WriteLine($"  sim={h.Similarity:0.000}  [{h.Album}] {h.PhotoPath}");
     return 0;
 }
 

@@ -541,6 +541,37 @@ namespace PhotoAnalyzer.Implementations
             return new List<string>(affected);
         }
 
+        // Cross-album person search (read-only): scan every stored face
+        // embedding (matched or not) against a set of template embeddings and
+        // return the best similarity per photo that clears the threshold. Used
+        // by people-search with one person's catalog templates.
+        public IReadOnlyList<(string PhotoPath, double Similarity)> SearchFacesAgainst(
+            IReadOnlyList<float[]> templates, double threshold)
+        {
+            if (templates.Count == 0) return new List<(string, double)>();
+            var best = new Dictionary<string, double>(StringComparer.Ordinal);
+            using var select = _connection.CreateCommand();
+            select.CommandText = "SELECT photo_path, embedding FROM faces ORDER BY id";
+            using var reader = select.ExecuteReader();
+            while (reader.Read())
+            {
+                var photoPath = reader.GetString(0);
+                var embedding = FromBytes(ReadBlob(reader, 1));
+                var max = double.MinValue;
+                foreach (var template in templates)
+                {
+                    var similarity = FaceMath.CosineSimilarity(embedding, template);
+                    if (similarity > max) max = similarity;
+                }
+                if (max < threshold) continue;
+                if (!best.TryGetValue(photoPath, out var existing) || max > existing)
+                    best[photoPath] = max;
+            }
+            return best.OrderByDescending(kv => kv.Value)
+                .Select(kv => (kv.Key, kv.Value))
+                .ToList();
+        }
+
         // Album-move repair: rewrites photo_path (faces) and templates.source_path
         // prefixes from oldRoot to newRoot so cached detections survive a rename.
         // Point --album at the album's NEW location (its faces.db), with the OLD

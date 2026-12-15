@@ -20,6 +20,8 @@ namespace PhotoAnalyzer
     [JsonSerializable(typeof(PeoplePayload))]
     [JsonSerializable(typeof(PeopleSyncPayload))]
     [JsonSerializable(typeof(PeopleSyncEntryDto))]
+    [JsonSerializable(typeof(PeopleSearchPayload))]
+    [JsonSerializable(typeof(PeopleSearchResultDto))]
     internal partial class AppJsonContext : JsonSerializerContext
     {
     }

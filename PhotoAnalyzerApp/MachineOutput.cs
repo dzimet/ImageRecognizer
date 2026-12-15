@@ -104,6 +104,19 @@ namespace PhotoAnalyzer
         int PhotoCount,
         IReadOnlyList<PeopleSyncEntryDto> Albums);
 
+    public sealed record PeopleSearchResultDto(
+        string Album,
+        string PhotoPath,
+        double Similarity);
+
+    public sealed record PeopleSearchPayload(
+        int Schema,
+        string Verb,
+        string Catalog,
+        string Person,
+        int Count,
+        IReadOnlyList<PeopleSearchResultDto> Results);
+
     public static class MachineOutput
     {
         public const int Schema = 1;

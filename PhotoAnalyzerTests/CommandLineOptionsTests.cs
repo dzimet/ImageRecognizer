@@ -353,4 +353,18 @@ public class CommandLineOptionsTests
         // --apply only applies to people-sync
         Assert.NotNull(CommandLineOptions.Parse(new[] { "analyze", "/p", "--apply" }).Error);
     }
+
+    [Fact]
+    public void PeopleSearchRequiresPeopleDbAndPerson()
+    {
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "people-search" }).Error);
+        Assert.NotNull(CommandLineOptions.Parse(new[] { "people-search", "--people-db", "/c.db" }).Error);
+
+        var ok = CommandLineOptions.Parse(new[] { "people-search", "--people-db", "/c.db", "--person", "Bob", "/a", "/b", "--limit", "5" });
+        Assert.Null(ok.Error);
+        Assert.Equal("people-search", ok.Verb);
+        Assert.Equal("Bob", ok.Person);
+        Assert.Equal(new[] { "/a", "/b" }, ok.PhotoPaths);
+        Assert.Equal(5, ok.ReviewLimit);
+    }
 }

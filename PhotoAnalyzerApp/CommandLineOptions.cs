@@ -66,6 +66,8 @@ namespace PhotoAnalyzer
                                              (unify duplicate catalog identities)
               PhotoAnalyzerApp people-sync --people-db <file> [<album-dir>...] [--apply]
                                              (preview label propagation across albums; --apply writes)
+              PhotoAnalyzerApp people-search --people-db <file> --person <name> [<album-dir>...] [--limit N]
+                                             (find a catalog person across albums)
 
             Exit codes: 0 success; 1 usage error or unrecoverable failure;
             2 partial failure (analyze/enroll with failed photos, eval baseline regression).
@@ -102,7 +104,7 @@ namespace PhotoAnalyzer
             (exit 2 on >2pt regression). --faces enables the face-pair metric.
             """;
 
-        private static readonly string[] Verbs = { "analyze", "enroll", "search", "review", "label", "find-similar", "audit", "dedup", "eval", "people", "people-import", "people-repath", "people-merge", "people-sync" };
+        private static readonly string[] Verbs = { "analyze", "enroll", "search", "review", "label", "find-similar", "audit", "dedup", "eval", "people", "people-import", "people-repath", "people-merge", "people-sync", "people-search" };
 
         public static bool TryParseDateFilter(string value, out DateTime utc, bool endOfDay = false)
         {
@@ -234,8 +236,8 @@ namespace PhotoAnalyzer
                         baseline = rest[++i];
                         break;
                     case "--json":
-                        if (verb is not ("search" or "find-similar" or "enroll" or "review" or "audit" or "dedup" or "people" or "people-sync"))
-                            return Invalid("--json only applies to search, find-similar, enroll, review, audit, dedup, people or people-sync.");
+                        if (verb is not ("search" or "find-similar" or "enroll" or "review" or "audit" or "dedup" or "people" or "people-sync" or "people-search"))
+                            return Invalid("--json only applies to search, find-similar, enroll, review, audit, dedup, people, people-sync or people-search.");
                         json = true;
                         break;
                     case "--faces":
@@ -291,8 +293,8 @@ namespace PhotoAnalyzer
                         place = rest[i];
                         break;
                     case "--people-db":
-                        if (verb is not ("analyze" or "enroll" or "label" or "review" or "people" or "people-import" or "people-repath" or "people-merge" or "people-sync"))
-                            return Invalid("--people-db only applies to analyze, enroll, label, review, people, people-import, people-repath, people-merge or people-sync.");
+                        if (verb is not ("analyze" or "enroll" or "label" or "review" or "people" or "people-import" or "people-repath" or "people-merge" or "people-sync" or "people-search"))
+                            return Invalid("--people-db only applies to analyze, enroll, label, review, people, people-import, people-repath, people-merge, people-sync or people-search.");
                         if (i + 1 >= rest.Length || string.IsNullOrWhiteSpace(rest[++i]))
                             return Invalid("--people-db requires a path.");
                         peopleDb = rest[i];
@@ -393,6 +395,10 @@ namespace PhotoAnalyzer
                     break;
                 case "people-sync":
                     if (peopleDb == null) return Invalid("people-sync requires --people-db <path>.");
+                    break;
+                case "people-search":
+                    if (peopleDb == null) return Invalid("people-search requires --people-db <path>.");
+                    if (person == null) return Invalid("people-search requires --person <name>.");
                     break;
             }
 

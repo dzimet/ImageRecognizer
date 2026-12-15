@@ -258,6 +258,20 @@ public class CatalogFaceRepositoryTests : IDisposable
     }
 
     [Fact]
+    public void SearchFacesAgainstSurfacesHitsEvenWhenUnlinked()
+    {
+        var face = new FaceDetection(1, 2, 30, 40, 0.9f, new float[0]);
+        // both faces are UNMATCHED (no person linkage)
+        _album.ReplacePhotoFaces("/shots/a.jpg", new[] { new MatchedFace(face, EmbA, null) });
+        _album.ReplacePhotoFaces("/shots/b.jpg", new[] { new MatchedFace(face, EmbB, null) });
+
+        // searching by an identity's template finds the photo by embedding alone
+        var results = _album.SearchFacesAgainst(new[] { EmbA }, 0.45);
+        Assert.Equal(new[] { "/shots/a.jpg" }, results.Select(r => r.PhotoPath));
+        Assert.True(results[0].Similarity > 0.9);
+    }
+
+    [Fact]
     public void ReplacePhotoFacesCreatesLinkageRowsForCatalogNames()
     {
         var face = new FaceDetection(1, 2, 30, 40, 0.9f, new float[0]);
